@@ -251,6 +251,7 @@ export default defineNuxtConfig({
       setPath('BakerSignup', '/bakers/signup')
       // Set paths for standalone pages
       setPath('ContactUs', '/contact-us')
+      setPath('EmailUnsubscribe', '/email/unsubscribe')
       setPath('faqs', '/faqs')
       setPath('InvitationMaker', '/invitation-maker')
       setPath('WebsiteMaker', '/website-maker')

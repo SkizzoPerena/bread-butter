@@ -17,6 +17,7 @@ function mockAccount(storedUser: AuthUser | null): UserAccount {
     gender: storedUser?.gender ?? 'FEMALE',
     profileImageURL: storedUser?.profileImageURL ?? '',
     emailNotifEnabled: storedUser?.emailNotifEnabled ?? true,
+    weeklyReportEnabled: storedUser?.weeklyReportEnabled ?? true,
     referralDiscountEligible: false,
     referralCode: storedUser?.referralCode ?? 'BB501'
   }
@@ -42,6 +43,7 @@ export function useAccount() {
       gender: account.gender,
       profileImageURL: account.profileImageURL,
       emailNotifEnabled: account.emailNotifEnabled ?? true,
+      weeklyReportEnabled: account.weeklyReportEnabled ?? true,
       referralCode: account.referralCode
     })
 
@@ -128,6 +130,21 @@ export function useAccount() {
     return response
   }
 
+  /** Turns the Friday weekly progress report email on or off. */
+  async function setWeeklyReportEnabled(enabled: boolean): Promise<AccountMessageResponse> {
+    if (isUiOnlyMode.value) {
+      updateUser({ weeklyReportEnabled: enabled })
+      return { success: true, message: enabled ? 'Weekly report turned on.' : 'Weekly report turned off.' }
+    }
+
+    const response = await tracked('user', () => apiRequest<AccountMessageResponse>(
+      `/user/account/weekly-report/${enabled ? 'enable' : 'disable'}`,
+      { method: 'PATCH' }
+    ), { event: 'account_weekly_report_toggled', props: { enabled } })
+    updateUser({ weeklyReportEnabled: enabled })
+    return response
+  }
+
   return {
     isAuthenticated,
     isUiOnlyMode,
@@ -137,5 +154,6 @@ export function useAccount() {
     changePassword,
     enableEmailNotifications,
     disableEmailNotifications,
+    setWeeklyReportEnabled,
   }
 }
