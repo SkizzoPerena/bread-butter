@@ -19,6 +19,7 @@ import JamInvitationCard from '~/components/JamInvitationCard.vue'
 import { getApiErrorMessage } from '~/types/auth'
 import { currentOriginPath } from '~/utils/seatingQr'
 import { markJamStepCompletedLocally } from '~/composables/useJamFlowProgress'
+import { compressImageForUpload } from '~/utils/imageCompression'
 
 definePageMeta({
   layout: 'jam-sub-navbar',
@@ -37,6 +38,7 @@ const { setActiveEvent } = useActiveEvent()
 const { startPageTransition, finishPageTransition } = usePageTransition()
 const seating = useSeating()
 const { captureCardAsBlob, isCapturing: isCapturingCard } = useCardCapture()
+const { ensureCurrentCard } = useJamEmailCard()
 const stationeryCardRef = shallowRef<HTMLElement | null>(null)
 const cardImageUrl = ref<string>('')
 const isUploadingCard = ref(false)
@@ -296,6 +298,33 @@ onMounted(load)
 
 watch(gatheringId, load)
 
+/**
+ * Retakes the email card from what is saved, so it matches what the email checks against. The
+ * banner is saved as soon as it changes and is part of the card. Edits still in the form wait
+ * for the next save.
+ */
+async function refreshCardFromSaved(updated?: GatheringRecord): Promise<boolean> {
+  isUploadingCard.value = true
+  try {
+    const { ok, gathering: latest } = await ensureCurrentCard(gatheringId.value, updated)
+    cardUploadFailed.value = !ok
+    if (latest) {
+      gathering.value = latest
+      cardImageUrl.value = latest.invitationDesign?.cardImageUrl || ''
+    }
+    if (!ok) {
+      toast.add({
+        title: 'Email card could not be updated',
+        description: 'Guest emails will use the standard layout until the card is updated. Use Retry Email Card or save again.',
+        color: 'warning',
+      })
+    }
+    return ok
+  } finally {
+    isUploadingCard.value = false
+  }
+}
+
 // Upload banner image
 async function handleBannerUpload(event: Event) {
   const input = event.target as HTMLInputElement
@@ -303,10 +332,11 @@ async function handleBannerUpload(event: Event) {
   if (!file || !gatheringId.value) return
   isSaving.value = true
   try {
-    const updated = await seating.uploadInvitationImage(gatheringId.value, 'banner', file)
+    const updated = await seating.uploadInvitationImage(gatheringId.value, 'banner', await compressImageForUpload(file))
     gathering.value = updated
     bannerImageUrl.value = updated.invitationDesign?.bannerImageUrl || ''
     toast.add({ title: 'Panoramic banner uploaded', color: 'success' })
+    await refreshCardFromSaved(updated)
   } catch (error) {
     toast.add({ title: 'Could not upload banner', description: getApiErrorMessage(error), color: 'error' })
   } finally {
@@ -323,6 +353,7 @@ async function removeBanner() {
     gathering.value = updated
     bannerImageUrl.value = ''
     toast.add({ title: 'Banner removed', color: 'success' })
+    await refreshCardFromSaved(updated)
   } catch (error) {
     toast.add({ title: 'Could not remove banner', description: getApiErrorMessage(error), color: 'error' })
   } finally {
@@ -337,7 +368,7 @@ async function handleImageUpload(event: Event) {
   if (!file || !gatheringId.value) return
   isSaving.value = true
   try {
-    const updated = await seating.uploadInvitationImage(gatheringId.value, 'invitation', file)
+    const updated = await seating.uploadInvitationImage(gatheringId.value, 'invitation', await compressImageForUpload(file))
     gathering.value = updated
     ownImageUrl.value = updated.invitationDesign?.imageUrl || ''
     designMode.value = 'IMAGE'
@@ -401,8 +432,7 @@ async function captureAndUploadJamCard() {
 }
 
 async function retryUploadJamCard() {
-  await captureAndUploadJamCard()
-  if (!cardUploadFailed.value) {
+  if (await refreshCardFromSaved()) {
     toast.add({ title: 'Email card ready!', description: 'Your invitation card has been prepared for guest emails.', color: 'success' })
   }
 }

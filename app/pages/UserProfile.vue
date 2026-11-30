@@ -18,6 +18,7 @@ const {
   changePassword,
   enableEmailNotifications,
   disableEmailNotifications,
+  setWeeklyReportEnabled,
 } = useAccount()
 
 const genderOptions = [
@@ -70,6 +71,8 @@ const isChangingPassword = ref(false)
 
 const emailNotifEnabled = ref(true)
 const isUpdatingEmailNotif = ref(false)
+const weeklyReportEnabled = ref(true)
+const isUpdatingWeeklyReport = ref(false)
 
 const voucherCode = ref('')
 const isVoucherCopied = ref(false)
@@ -118,6 +121,7 @@ function applyAccountToForm(account: {
   gender: string
   profileImageURL?: string
   emailNotifEnabled?: boolean
+  weeklyReportEnabled?: boolean
   referralCode?: string
 }) {
   state.firstName = account.firstName
@@ -128,6 +132,7 @@ function applyAccountToForm(account: {
     : 'FEMALE'
   profileImageURL.value = account.profileImageURL ?? ''
   emailNotifEnabled.value = account.emailNotifEnabled ?? true
+  weeklyReportEnabled.value = account.weeklyReportEnabled ?? true
   voucherCode.value = account.referralCode || 'BB501'
 }
 
@@ -245,6 +250,29 @@ async function onEmailNotifToggle(enabled: boolean) {
     reportApiError(toast, { title: 'Could not update notification preference', error })
   } finally {
     isUpdatingEmailNotif.value = false
+  }
+}
+
+async function onWeeklyReportToggle(enabled: boolean) {
+  if (isUpdatingWeeklyReport.value) {
+    return
+  }
+
+  const previous = weeklyReportEnabled.value
+  weeklyReportEnabled.value = enabled
+  isUpdatingWeeklyReport.value = true
+
+  try {
+    const response = await setWeeklyReportEnabled(enabled)
+    toast.add({
+      title: enabled ? 'Weekly report on' : 'Weekly report off',
+      description: response.message,
+    })
+  } catch (error) {
+    weeklyReportEnabled.value = previous
+    reportApiError(toast, { title: 'Could not update weekly report preference', error })
+  } finally {
+    isUpdatingWeeklyReport.value = false
   }
 }
 
@@ -389,6 +417,16 @@ onMounted(async () => {
               </div>
               <USwitch :model-value="emailNotifEnabled" :loading="isUpdatingEmailNotif" :disabled="isUpdatingEmailNotif"
                 @update:model-value="onEmailNotifToggle" />
+            </div>
+            <div class="flex items-start justify-between gap-4 rounded-lg border border-bread-300/60 p-4">
+              <div class="min-w-0">
+                <div class="font-medium">Weekly progress report</div>
+                <p class="mt-1 text-sm text-muted">
+                  Every Friday, an email with what you finished this week and what's next for your events.
+                </p>
+              </div>
+              <USwitch :model-value="weeklyReportEnabled" :loading="isUpdatingWeeklyReport"
+                :disabled="isUpdatingWeeklyReport" @update:model-value="onWeeklyReportToggle" />
             </div>
           </div>
         </template>

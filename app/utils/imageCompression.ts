@@ -101,6 +101,23 @@ export async function compressImageFile(file: File): Promise<CompressedImage> {
   return { file, dataUrl: await readAsDataUrl(blob), bytes: blob.size }
 }
 
+// The invitation image upload takes only these, so even a small WebP or GIF is converted.
+const INVITATION_UPLOAD_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg'])
+
+/**
+ * An invitation banner or image ready to upload. Emails show these images, and a mail app can
+ * fail to load a phone photo of several megabytes, so anything large becomes a JPEG under the
+ * same limit as other photos.
+ */
+export async function compressImageForUpload(file: File): Promise<File> {
+  if (file.size <= COMPRESS_ABOVE_BYTES && INVITATION_UPLOAD_TYPES.has(file.type)) {
+    return file
+  }
+  const blob = await compressBlob(file, COMPRESS_ABOVE_BYTES)
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'image'
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
+}
+
 /** Compresses in order, one at a time, because decoding phone photos takes a lot of memory. */
 export async function compressImageFiles(
   files: File[]

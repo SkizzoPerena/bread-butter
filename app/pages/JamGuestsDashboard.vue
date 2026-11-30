@@ -22,6 +22,7 @@ const { isUiOnlyMode } = useApiMode()
 const { setActiveEvent } = useActiveEvent()
 const { followLink, finishPageTransition } = usePageTransition()
 const seating = useSeating()
+const { confirmCardBeforeSending } = useJamEmailCard()
 
 const gatheringId = computed(() => String(route.params.gatheringId || route.query.gatheringId || ''))
 const gathering = ref<GatheringRecord | null>(null)
@@ -531,6 +532,7 @@ async function deleteSelectedGuests() {
 
 async function sendInviteToGuest(guestId: string) {
   try {
+    if (!await confirmCardBeforeSending(gatheringId.value)) return
     const res = await seating.sendInvites(gatheringId.value, [guestId])
     toast.add({ title: 'Invitation sent', description: res.message, color: 'success' })
     await load()
@@ -543,6 +545,7 @@ async function sendInvitesToSelected() {
   if (!selectedGuestIds.value.size) return
   sendingInvites.value = true
   try {
+    if (!await confirmCardBeforeSending(gatheringId.value)) return
     const ids = Array.from(selectedGuestIds.value)
     const res = await seating.sendInvites(gatheringId.value, ids)
     toast.add({ title: 'Invitations dispatched', description: `Sent to ${res.sent} guests`, color: 'success' })
@@ -605,6 +608,7 @@ async function submitAddToParty() {
 async function sendInvitesToAllPending() {
   sendingInvites.value = true
   try {
+    if (!await confirmCardBeforeSending(gatheringId.value)) return
     const res = await seating.sendInvites(gatheringId.value)
     toast.add({ title: 'Invitations dispatched', description: `Sent: ${res.sent}, Skipped: ${res.skipped}`, color: 'success' })
     await load()

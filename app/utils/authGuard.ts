@@ -39,6 +39,7 @@ const PUBLIC_PATHS = new Set([
   '/news-and-events',
   '/useful-tips',
   '/seating-unavailable',
+  '/email/unsubscribe',
   '/user/login',
   '/user/signup',
   '/user/otp',

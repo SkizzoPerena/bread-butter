@@ -7,6 +7,7 @@ const emit = defineEmits<{ sent: [] }>()
 
 const toast = useToast()
 const seating = useSeating()
+const { confirmCardBeforeSending } = useJamEmailCard()
 
 const text = ref('')
 const preview = ref<JamBulkPreview | null>(null)
@@ -38,6 +39,7 @@ async function check() {
 async function send() {
   sending.value = true
   try {
+    if (!await confirmCardBeforeSending(props.gatheringId)) return
     result.value = await seating.sendBulkInvites(props.gatheringId, emails.value)
     text.value = ''
     emit('sent')
@@ -52,6 +54,7 @@ async function send() {
 async function retrySkipped() {
   retrying.value = true
   try {
+    if (!await confirmCardBeforeSending(props.gatheringId)) return
     const retried = await seating.sendInvites(props.gatheringId)
     toast.add({ title: retried.message, color: retried.skipped ? 'warning' : 'success' })
     if (result.value) result.value = { ...result.value, sent: result.value.sent + retried.sent, skipped: retried.skipped }
