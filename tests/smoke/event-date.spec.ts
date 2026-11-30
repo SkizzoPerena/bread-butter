@@ -44,8 +44,11 @@ test('a due date stored in the browser never replaces the one from the API', asy
 
   await page.goto(`/event/tasks?eventId=${EVENT_ID}`)
 
-  await expect(page.getByText('Book the venue').first()).toBeVisible()
-  await expect(page.getByText('Mar 10, 2030').first()).toBeVisible()
+  // Due-date groups start collapsed. Once open, each task is rendered twice: phone cards (hidden
+  // from md up) and the desktop table, so only the visible copy counts.
+  await page.getByRole('button', { name: 'Expand All' }).filter({ visible: true }).first().click()
+  await expect(page.getByText('Book the venue').filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByText('Mar 10, 2030').filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByText('Nov 20, 2031')).toHaveCount(0)
 })
 
