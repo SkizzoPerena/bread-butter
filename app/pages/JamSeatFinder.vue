@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { PublicSeatDetail, PublicSeatGuest, PublicSeatList } from '~/types/seating'
 import { getApiErrorMessage } from '~/types/auth'
-import { currentOriginPath } from '~/utils/seatingQr'
-import SeatingQrImage from '~/components/SeatingQrImage.vue'
 
 definePageMeta({ layout: false, middleware: 'seating-enabled' })
 
@@ -107,20 +105,6 @@ function selectGuest(guest: PublicSeatGuest) {
   isDebouncing.value = false
   selectedId.value = guest.id
 }
-
-const passQrValue = computed(() => {
-  if (!seat.value) return ''
-  if (seat.value.attendPath) {
-    const path = seat.value.attendPath.includes('?')
-      ? seat.value.attendPath
-      : `${seat.value.attendPath}?checkin=1`
-    return currentOriginPath(path)
-  }
-  if (seat.value.attendanceToken) {
-    return currentOriginPath(`/attend/${seat.value.attendanceToken}?checkin=1`)
-  }
-  return ''
-})
 
 async function selfCheckIn() {
   if (!selectedId.value) {
@@ -315,46 +299,6 @@ async function selfCheckIn() {
           </p>
         </div>
 
-        <template v-if="passQrValue">
-          <div class="flex justify-center pt-1">
-            <SeatingQrImage
-              :value="passQrValue"
-              alt="Attendance QR code"
-            />
-          </div>
-          <p class="text-xs text-jam-700/75">
-            Show this QR at the door.
-          </p>
-        </template>
-
-        <div
-          v-if="seat.companions?.length"
-          class="space-y-2 text-left pt-2 border-t border-jam-700/15"
-        >
-          <h2 class="text-base font-serif font-bold text-jam-900">
-            Your companions
-          </h2>
-          <div
-            v-for="companion in seat.companions"
-            :key="companion._id"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-jam-700/20 bg-bread-50/50 p-3 text-xs"
-          >
-            <div>
-              <p class="font-semibold text-jam-900">
-                {{ companion.name }}
-              </p>
-              <p class="text-jam-700/80">
-                {{ companion.seatNumber ? `${companion.tableLabel}, seat ${companion.seatNumber}` : 'Seat not assigned yet' }}
-              </p>
-            </div>
-            <NuxtLink
-              :to="companion.attendPath"
-              class="rounded-md border border-jam-800 px-2.5 py-1 font-medium text-jam-900 hover:bg-jam-50"
-            >
-              Open pass
-            </NuxtLink>
-          </div>
-        </div>
           </div>
 
           <button

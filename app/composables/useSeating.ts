@@ -773,29 +773,14 @@ export function useSeating() {
         seatNumber: guest.seatNumber,
         seated: Boolean(table && guest.seatNumber != null),
         checkedInAt: guest.checkedInAt,
-        attendanceToken: guest.attendanceToken,
-        attendPath: guest.attendanceToken ? `/attend/${guest.attendanceToken}` : null,
       }
     }
-    const detail = await apiRequest<PublicSeatDetail>(`/guest/seating/seat/${publicToken}/guests/${guestId}`, {
+    // The seat finder link lists every guest, so the backend checks the guest in here and never
+    // returns their attendanceToken (their private pass).
+    const query = checkIn ? '?checkin=1' : ''
+    return apiRequest<PublicSeatDetail>(`/guest/seating/seat/${publicToken}/guests/${guestId}${query}`, {
       authenticated: false,
     })
-    if (checkIn && !detail.checkedInAt) {
-      const tokenFromPath = detail.attendPath?.split('/attend/')[1]?.split('?')[0] || ''
-      const attToken = detail.attendanceToken || tokenFromPath
-      if (attToken) {
-        const checked = await fetchAttendance(attToken, true).catch(() => null)
-        if (checked) {
-          return {
-            ...detail,
-            ...checked,
-            attendanceToken: detail.attendanceToken || attToken,
-            attendPath: detail.attendPath || `/attend/${attToken}`,
-          }
-        }
-      }
-    }
-    return detail
   }
 
   async function fetchAttendance(token: string, checkIn = false): Promise<PublicSeatDetail> {
