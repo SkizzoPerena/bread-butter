@@ -76,6 +76,7 @@ function isAuthBypassPath(path: string): boolean {
     'admin/auth/logout',
     'public/suppliers',
     'public/contact',
+    'public/email-preferences',
     'suppliers'
   ]
   return bypasses.some((b) => cleanPath.startsWith(b))

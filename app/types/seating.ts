@@ -56,6 +56,8 @@ export interface JamInvitationDesign {
   celebrationTitle?: string
   ctaText?: string
   cardImageUrl?: string
+  /** Fingerprint of what the card showed when it was taken. The email skips a card that no longer matches. */
+  cardSourceHash?: string
   cardImageUpdatedAt?: string
 }
 

@@ -7,6 +7,7 @@ export interface AuthUser {
   gender: string
   profileImageURL?: string
   emailNotifEnabled?: boolean
+  weeklyReportEnabled?: boolean
   isRestricted?: boolean
   referralCode?: string
 }
@@ -18,6 +19,7 @@ export interface UserAccount {
   gender: string
   profileImageURL?: string
   emailNotifEnabled?: boolean
+  weeklyReportEnabled?: boolean
   subscriptionLevel?: string
   contactNumber?: string
   platformCreditPhp?: number

@@ -16,6 +16,7 @@ const { isUiOnlyMode } = useApiMode()
 const { setActiveEvent } = useActiveEvent()
 const { startPageTransition, followLink, finishPageTransition } = usePageTransition()
 const seating = useSeating()
+const { ensureCurrentCard } = useJamEmailCard()
 
 type SettingsSection = 'plan' | 'details' | 'access'
 const activeSection = ref<SettingsSection>('plan')
@@ -128,6 +129,15 @@ async function saveAllSettings() {
 
     gathering.value = updated
     toast.add({ title: 'Jam settings and plan saved successfully', color: 'success' })
+    // The invitation card shows the name, venue, and date, so a change here needs a new email card.
+    const card = await ensureCurrentCard(gatheringId.value, updated)
+    if (!card.ok) {
+      toast.add({
+        title: 'Email card could not be updated',
+        description: 'Guest emails will use the standard layout until you save the invitation again.',
+        color: 'warning',
+      })
+    }
     await load()
   } catch (error) {
     toast.add({ title: 'Could not save settings', description: getApiErrorMessage(error), color: 'error' })
