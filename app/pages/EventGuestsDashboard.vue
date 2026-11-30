@@ -65,6 +65,7 @@ const {
   isUpdatingGuest,
   sendingGuestId,
   isInvitingAll,
+  isSendingSelectedInvites,
   deletingGuestId,
   isRemoveGuestModalOpen,
   guestToRemove,
@@ -90,6 +91,7 @@ const {
   handleRemoveGuest,
   handleInviteAll,
   handleSendGuestInvite,
+  handleSendSelectedInvites,
   confirmInviteWithoutQuestions,
 } = useEventGuestsManager({
   eventId,
@@ -101,6 +103,14 @@ const {
   autoLoadGuests: false,
   onGuestListMutated: () => reloadGuestDataRef.value?.(),
 })
+
+async function sendSelectedInvitations() {
+  const ids = Array.from(selectedGuestIds.value)
+  if (!ids.length) {
+    return
+  }
+  await handleSendSelectedInvites(ids)
+}
 
 const {
   isLoadingGroups,
@@ -237,6 +247,48 @@ const responseRate = computed(() => {
   return Math.min(100, Math.round((responses / guestListSize.value) * 100))
 })
 
+// Mobile search modal & accordion collapse state (default closed like tasks)
+const isSearchModalOpen = ref(false)
+const collapsedEventSections = ref<Record<string, boolean>>({})
+
+function isEventSectionCollapsed(key: string): boolean {
+  return collapsedEventSections.value[key] ?? true
+}
+
+function toggleEventSectionCollapse(key: string) {
+  collapsedEventSections.value = {
+    ...collapsedEventSections.value,
+    [key]: !isEventSectionCollapsed(key),
+  }
+}
+
+const activeTabSectionKeys = computed<string[]>(() => {
+  if (selectedTab.value === 'groups') {
+    return groupsBySection.value.map((s) => `group:${s.groupId ?? 'ungrouped'}`)
+  }
+  if (selectedTab.value === 'roles') {
+    return rolesBySection.value.map((s) => `role:${s.roleId}`)
+  }
+  if (selectedTab.value === 'tables') {
+    return tablesBySection.value.map((s) => `table:${s.label}`)
+  }
+  return []
+})
+
+const areAllAccordionsCollapsed = computed(() => {
+  if (activeTabSectionKeys.value.length === 0) return false
+  return activeTabSectionKeys.value.every((key) => isEventSectionCollapsed(key))
+})
+
+function toggleAllGuestAccordions() {
+  const next = !areAllAccordionsCollapsed.value
+  const updated = { ...collapsedEventSections.value }
+  for (const key of activeTabSectionKeys.value) {
+    updated[key] = next
+  }
+  collapsedEventSections.value = updated
+}
+
 // Filtered rows by RSVP status
 const filteredDisplayRows = computed(() => {
   if (rsvpFilter.value === 'ALL') return displayRows.value
@@ -279,9 +331,14 @@ function toggleSelectAllFilteredVisible(checked: boolean) {
 
 const guestModalUi = {
   header: 'bg-orange-500 border-none',
-  title: 'text-white font-serif text-xl',
-  content: 'border-none ring-transparent w-full max-w-md',
+  title: 'text-white font-serif text-lg sm:text-xl',
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md rounded-2xl',
   overlay: 'bg-orange-900/30',
+}
+
+const compactGuestModalUi = {
+  title: 'text-base sm:text-lg font-semibold',
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md rounded-2xl',
 }
 
 const tabButtons = computed(() => [
@@ -603,7 +660,7 @@ watch(eventId, () => {
 
 <template>
   <div
-    class="guests-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30">
+    class="guests-page-root w-full h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 overflow-hidden bg-bread-50/30">
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
       <!-- Desktop Navbar Actions -->
@@ -643,6 +700,17 @@ watch(eventId, () => {
             @click="handleInviteAll"
           >
             Invite All
+          </UButton>
+          <UButton
+            :to="bulkAddLink"
+            icon="i-lucide-users"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="lg:hidden cursor-pointer font-sans"
+            :disabled="mutationsDisabled || (!eventId && !isUiOnlyMode)"
+          >
+            Bulk Add
           </UButton>
           <UButton
             icon="i-lucide-user-plus"
@@ -738,7 +806,7 @@ watch(eventId, () => {
 
     <!-- ================= LEFT DIVISION (col-span-1): Navigation & Guest Metrics (Hidden on Mobile) ================= -->
     <aside
-      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
+      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
       <div class="space-y-6">
         <!-- 1. Guest Views (Navigation Buttons - 2x2 Grid) -->
         <div class="space-y-2">
@@ -907,10 +975,70 @@ watch(eventId, () => {
 
     <!-- ================= RIGHT DIVISION (col-span-3): Scrollable Guests View ================= -->
     <main
-      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30">
-      <!-- Top Sticky Toolbar -->
+      class="col-span-1 lg:col-span-3 w-full h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30">
+      <!-- Mobile Top Toolbar (< md) -->
       <header
-        class="bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
+        class="md:hidden bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <USelect
+            v-model="selectedTab"
+            :items="mobileTabItems"
+            value-key="value"
+            label-key="label"
+            icon="i-lucide-layers"
+            size="sm"
+            class="w-28 sm:w-32 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-orange-500 text-white ring-0 hover:bg-orange-600',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+          <USelect
+            v-model="rsvpFilter"
+            :items="rsvpFilterOptions"
+            value-key="key"
+            label-key="label"
+            icon="i-lucide-list-filter"
+            size="sm"
+            :disabled="selectedTab !== 'guest-list'"
+            class="w-26 sm:w-28 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-orange-500 text-white ring-0 hover:bg-orange-600 disabled:opacity-50',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <UButton
+            :icon="areAllAccordionsCollapsed ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            :title="areAllAccordionsCollapsed ? 'Expand All' : 'Collapse All'"
+            :aria-label="areAllAccordionsCollapsed ? 'Expand All' : 'Collapse All'"
+            :disabled="selectedTab === 'guest-list'"
+            @click="toggleAllGuestAccordions"
+          />
+          <UButton
+            icon="i-lucide-search"
+            :color="searchQuery.trim() ? 'orange' : 'neutral'"
+            :variant="searchQuery.trim() ? 'soft' : 'outline'"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            aria-label="Search guests"
+            @click="isSearchModalOpen = true"
+          />
+        </div>
+      </header>
+
+      <!-- Tablet & Desktop Top Sticky Toolbar (md+) -->
+      <header
+        class="hidden md:flex bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex-wrap items-center justify-between gap-3 shrink-0 z-10">
         <!-- Mobile Tab Switcher (Visible on mobile/tablet since left sidebar is hidden) -->
         <div class="lg:hidden w-full pb-1">
           <UTabs
@@ -975,7 +1103,7 @@ watch(eventId, () => {
       </header>
 
       <!-- Scrollable Body -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-0 relative">
+      <div class="flex-1 overflow-y-auto p-4 pb-20 sm:p-6 md:pb-6 space-y-5 min-h-0 relative">
         <!-- Event Cancelled Warning -->
         <UAlert
           v-if="mutationsDisabled"
@@ -1109,7 +1237,7 @@ watch(eventId, () => {
                 :key="guest.guestId"
                 class="bg-white rounded-2xl border transition-all p-3.5 shadow-2xs relative flex items-start gap-2.5"
                 :class="selectedGuestIds.has(guest.guestId)
-                  ? 'bg-orange-50/50 border-orange-300 ring-2 ring-orange-400/40 shadow-xs'
+                  ? 'bg-orange-50/35 border-orange-300/70'
                   : 'border-bread-200/90 hover:border-bread-300'"
               >
                 <!-- Checkbox -->
@@ -1138,6 +1266,7 @@ watch(eventId, () => {
                     <div class="shrink-0 -mr-1 -mt-1">
                       <UDropdownMenu
                         :items="getGuestActionItems(guest)"
+                        :modal="false"
                         :content="{ align: 'end' }"
                       >
                         <UButton
@@ -1235,6 +1364,7 @@ watch(eventId, () => {
                   <div class="flex items-center justify-end">
                     <UDropdownMenu
                       :items="getGuestActionItems(row.original)"
+                      :modal="false"
                       :content="{ align: 'end' }"
                     >
                       <UButton
@@ -1280,13 +1410,18 @@ watch(eventId, () => {
               :key="section.groupId ?? 'ungrouped'"
               class="rounded-xl border border-bread-200/80 bg-white shadow-xs overflow-hidden"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bread-200/80 bg-bread-50/50 px-4 py-3">
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 bg-bread-50/50 px-4 py-3 cursor-pointer select-none hover:bg-bread-100/40 transition-colors"
+                :class="!isEventSectionCollapsed(`group:${section.groupId ?? 'ungrouped'}`) ? 'border-b border-bread-200/80' : ''"
+                @click="toggleEventSectionCollapse(`group:${section.groupId ?? 'ungrouped'}`)"
+              >
                 <div class="flex min-w-0 items-center gap-3">
                   <UCheckbox
                     v-if="!section.groupId && !mutationsDisabled && section.guests.length > 0"
                     :model-value="allUngroupedVisibleSelected"
                     :indeterminate="someUngroupedVisibleSelected"
                     aria-label="Select all ungrouped guests"
+                    @click.stop
                     @update:model-value="(value: boolean | 'indeterminate') => toggleSelectAllUngrouped(value === true)"
                   />
                   <h3 class="font-semibold text-highlighted text-sm">
@@ -1294,19 +1429,26 @@ watch(eventId, () => {
                     <span class="text-xs font-normal text-muted">({{ section.guests.length }})</span>
                   </h3>
                 </div>
-                <UButton
-                  v-if="!mutationsDisabled && section.groupId"
-                  size="xs"
-                  variant="ghost"
-                  color="neutral"
-                  icon="i-lucide-pencil"
-                  :loading="isGroupActionLoading"
-                  @click="openRenameGroupModalForGroup(section.groupId!)"
-                >
-                  Rename
-                </UButton>
+                <div class="flex items-center gap-2 shrink-0">
+                  <UButton
+                    v-if="!mutationsDisabled && section.groupId"
+                    size="xs"
+                    variant="ghost"
+                    color="neutral"
+                    icon="i-lucide-pencil"
+                    :loading="isGroupActionLoading"
+                    @click.stop="openRenameGroupModalForGroup(section.groupId!)"
+                  >
+                    Rename
+                  </UButton>
+                  <UIcon
+                    name="i-lucide-chevron-down"
+                    class="size-4 text-toast-400 transition-transform duration-200"
+                    :class="isEventSectionCollapsed(`group:${section.groupId ?? 'ungrouped'}`) ? '-rotate-90' : ''"
+                  />
+                </div>
               </div>
-              <ul class="divide-y divide-bread-100">
+              <ul v-show="!isEventSectionCollapsed(`group:${section.groupId ?? 'ungrouped'}`)" class="divide-y divide-bread-100">
                 <li
                   v-for="guest in section.guests"
                   :key="`${section.groupId ?? 'ungrouped'}-${guest.guestId}`"
@@ -1387,13 +1529,22 @@ watch(eventId, () => {
               :key="section.roleId"
               class="rounded-xl border border-bread-200/80 bg-white shadow-xs overflow-hidden"
             >
-              <div class="border-b border-bread-200/80 bg-bread-50/50 px-4 py-3">
+              <div
+                class="flex items-center justify-between gap-2 bg-bread-50/50 px-4 py-3 cursor-pointer select-none hover:bg-bread-100/40 transition-colors"
+                :class="!isEventSectionCollapsed(`role:${section.roleId}`) ? 'border-b border-bread-200/80' : ''"
+                @click="toggleEventSectionCollapse(`role:${section.roleId}`)"
+              >
                 <h3 class="font-semibold text-highlighted text-sm">
                   {{ section.roleName }}
                   <span class="text-xs font-normal text-muted">({{ section.guests.length }})</span>
                 </h3>
+                <UIcon
+                  name="i-lucide-chevron-down"
+                  class="size-4 text-toast-400 transition-transform duration-200 shrink-0"
+                  :class="isEventSectionCollapsed(`role:${section.roleId}`) ? '-rotate-90' : ''"
+                />
               </div>
-              <ul class="divide-y divide-bread-100">
+              <ul v-show="!isEventSectionCollapsed(`role:${section.roleId}`)" class="divide-y divide-bread-100">
                 <li
                   v-for="guest in section.guests"
                   :key="`${section.roleId}-${guest.guestId}`"
@@ -1454,13 +1605,22 @@ watch(eventId, () => {
               :key="section.label"
               class="rounded-xl border border-bread-200/80 bg-white shadow-xs overflow-hidden"
             >
-              <div class="border-b border-bread-200/80 bg-bread-50/50 px-4 py-3">
+              <div
+                class="flex items-center justify-between gap-2 bg-bread-50/50 px-4 py-3 cursor-pointer select-none hover:bg-bread-100/40 transition-colors"
+                :class="!isEventSectionCollapsed(`table:${section.label}`) ? 'border-b border-bread-200/80' : ''"
+                @click="toggleEventSectionCollapse(`table:${section.label}`)"
+              >
                 <h3 class="font-semibold text-highlighted text-sm">
                   {{ section.label }}
                   <span class="text-xs font-normal text-muted">({{ section.guests.length }})</span>
                 </h3>
+                <UIcon
+                  name="i-lucide-chevron-down"
+                  class="size-4 text-toast-400 transition-transform duration-200 shrink-0"
+                  :class="isEventSectionCollapsed(`table:${section.label}`) ? '-rotate-90' : ''"
+                />
               </div>
-              <ul class="divide-y divide-bread-100">
+              <ul v-show="!isEventSectionCollapsed(`table:${section.label}`)" class="divide-y divide-bread-100">
                 <li
                   v-for="guest in section.guests"
                   :key="`${section.label}-${guest.guestId}`"
@@ -1546,6 +1706,18 @@ watch(eventId, () => {
 
             <!-- Action Buttons Row (Horizontal Scrollable) -->
             <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1">
+              <UButton
+                color="orange"
+                variant="solid"
+                size="sm"
+                icon="i-lucide-mail"
+                :loading="isSendingSelectedInvites"
+                :disabled="mutationsDisabled || isInvitingAll"
+                class="text-[11px] font-bold shadow-xs shrink-0"
+                @click="sendSelectedInvitations"
+              >
+                Send invitation
+              </UButton>
               <template v-if="showGuestListActionBar">
                 <UButton
                   v-if="canAssignRole"
@@ -1677,6 +1849,17 @@ watch(eventId, () => {
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <UButton
+              color="orange"
+              variant="solid"
+              size="sm"
+              icon="i-lucide-mail"
+              :loading="isSendingSelectedInvites"
+              :disabled="mutationsDisabled || isInvitingAll"
+              @click="sendSelectedInvitations"
+            >
+              Send invitation
+            </UButton>
             <template v-if="showGuestListActionBar">
               <UButton
                 v-if="canAssignRole"
@@ -1806,31 +1989,43 @@ watch(eventId, () => {
           class="space-y-4"
           @submit="handleAddGuest"
         >
-          <UFormField label="First name" name="firstName" required>
-            <UInput
-              v-model="addGuestState.firstName"
-              class="w-full"
-              placeholder="Juan"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
-          <UFormField label="Last name" name="lastName" required>
-            <UInput
-              v-model="addGuestState.lastName"
-              class="w-full"
-              placeholder="Dela Cruz"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
-          <UFormField label="Email" name="email" required>
-            <UInput
-              v-model="addGuestState.email"
-              type="email"
-              class="w-full"
-              placeholder="jdelacruz@example.com"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
+          <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-4">
+            <UFormField label="First name" name="firstName" required>
+              <UInput
+                v-model="addGuestState.firstName"
+                class="w-full"
+                placeholder="Juan"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+            <UFormField label="Last name" name="lastName" required>
+              <UInput
+                v-model="addGuestState.lastName"
+                class="w-full"
+                placeholder="Dela Cruz"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-4">
+            <UFormField label="Email" name="email" required>
+              <UInput
+                v-model="addGuestState.email"
+                type="email"
+                class="w-full"
+                placeholder="jdelacruz@example.com"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+            <UFormField label="Contact number" name="contactNumber">
+              <UInput
+                v-model="addGuestState.contactNumber"
+                class="w-full"
+                placeholder="+63 912 345 6789"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+          </div>
           <UFormField label="Mailing address" name="mailingAddress">
             <UTextarea
               v-model="addGuestState.mailingAddress"
@@ -1838,14 +2033,6 @@ watch(eventId, () => {
               placeholder="123 Rizal St, Manila"
               :disabled="mutationsDisabled"
               :rows="2"
-            />
-          </UFormField>
-          <UFormField label="Contact number" name="contactNumber">
-            <UInput
-              v-model="addGuestState.contactNumber"
-              class="w-full"
-              placeholder="+63 912 345 6789"
-              :disabled="mutationsDisabled"
             />
           </UFormField>
           <UFormField label="Envelope name" name="envelopeName">
@@ -1938,41 +2125,45 @@ watch(eventId, () => {
           class="space-y-4"
           @submit="handleEditGuest"
         >
-          <UFormField label="First name" name="firstName" required>
-            <UInput
-              v-model="editGuestState.firstName"
-              class="w-full"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
-          <UFormField label="Last name" name="lastName" required>
-            <UInput
-              v-model="editGuestState.lastName"
-              class="w-full"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
-          <UFormField label="Email" name="email" required>
-            <UInput
-              v-model="editGuestState.email"
-              type="email"
-              class="w-full"
-              :disabled="mutationsDisabled"
-            />
-          </UFormField>
+          <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-4">
+            <UFormField label="First name" name="firstName" required>
+              <UInput
+                v-model="editGuestState.firstName"
+                class="w-full"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+            <UFormField label="Last name" name="lastName" required>
+              <UInput
+                v-model="editGuestState.lastName"
+                class="w-full"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-4">
+            <UFormField label="Email" name="email" required>
+              <UInput
+                v-model="editGuestState.email"
+                type="email"
+                class="w-full"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+            <UFormField label="Contact number" name="contactNumber">
+              <UInput
+                v-model="editGuestState.contactNumber"
+                class="w-full"
+                :disabled="mutationsDisabled"
+              />
+            </UFormField>
+          </div>
           <UFormField label="Mailing address" name="mailingAddress">
             <UTextarea
               v-model="editGuestState.mailingAddress"
               class="w-full"
               :disabled="mutationsDisabled"
               :rows="2"
-            />
-          </UFormField>
-          <UFormField label="Contact number" name="contactNumber">
-            <UInput
-              v-model="editGuestState.contactNumber"
-              class="w-full"
-              :disabled="mutationsDisabled"
             />
           </UFormField>
           <UFormField label="Envelope name" name="envelopeName">
@@ -2009,7 +2200,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isRoleAssignmentModalOpen"
       title="Assign role"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isRoleTableActionLoading"
     >
       <template #body>
@@ -2087,7 +2278,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isRoleUnassignmentModalOpen"
       title="Unassign role"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isRoleTableActionLoading"
     >
       <template #body>
@@ -2127,7 +2318,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isTableAssignmentModalOpen"
       :title="tableAssignmentModalTitle"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isRoleTableActionLoading"
     >
       <template #body>
@@ -2167,7 +2358,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isGroupAssignmentModalOpen"
       title="Group guests"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isGroupActionLoading"
     >
       <template #body>
@@ -2244,7 +2435,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isAddToExistingModalOpen"
       title="Add to existing group"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isGroupActionLoading"
     >
       <template #body>
@@ -2286,7 +2477,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isRenameGroupModalOpen"
       title="Rename group"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!isGroupActionLoading"
     >
       <template #body>
@@ -2322,7 +2513,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isRemoveGuestModalOpen"
       title="Remove guest"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
       :dismissible="!deletingGuestId"
     >
       <template #body>
@@ -2353,7 +2544,7 @@ watch(eventId, () => {
     <UModal
       v-model:open="isNoQuestionsWarningOpen"
       title="No RSVP questions"
-      :ui="{ content: 'border-none ring-transparent max-w-md' }"
+      :ui="compactGuestModalUi"
     >
       <template #body>
         <p class="mb-4 text-sm text-muted">
@@ -2373,6 +2564,63 @@ watch(eventId, () => {
             @click="confirmInviteWithoutQuestions"
           />
         </div>
+      </template>
+    </UModal>
+
+    <!-- Mobile Floating Add Guest Button -->
+    <UButton
+      icon="i-lucide-user-plus"
+      color="orange"
+      size="lg"
+      class="md:hidden fixed bottom-5 right-5 z-30 rounded-full size-12 p-0 justify-center shadow-lg cursor-pointer"
+      :disabled="mutationsDisabled || (!eventId && !isUiOnlyMode)"
+      aria-label="Add new guest"
+      @click="() => { isAddGuestModalOpen = true }"
+    />
+
+    <!-- Mobile Search Modal -->
+    <UModal
+      v-model:open="isSearchModalOpen"
+      title="Search Guests"
+      :ui="{
+        content: 'w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden',
+        header: 'border-b border-bread-200/60 p-4 bg-bread-50/50',
+        body: 'p-4 space-y-3 font-sans',
+        footer: 'px-4 pb-4 pt-0 flex justify-end gap-2 font-sans',
+      }"
+    >
+      <template #body>
+        <UInput
+          v-model="searchQuery"
+          icon="i-lucide-search"
+          type="search"
+          placeholder="Search guests by name, email, group, role, or table..."
+          autofocus
+          class="w-full"
+        />
+        <p class="text-xs text-muted">
+          {{ filteredDisplayRows.length }} matching guest{{ filteredDisplayRows.length === 1 ? '' : 's' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          v-if="searchQuery.trim()"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="cursor-pointer"
+          @click="searchQuery = ''"
+        >
+          Clear
+        </UButton>
+        <UButton
+          color="orange"
+          size="sm"
+          class="cursor-pointer"
+          @click="isSearchModalOpen = false"
+        >
+          Done
+        </UButton>
       </template>
     </UModal>
   </div>

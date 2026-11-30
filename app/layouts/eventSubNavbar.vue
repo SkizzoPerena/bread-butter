@@ -151,7 +151,7 @@ const titleThemeClass = computed(() => {
 
         <!-- Floating action drawer anchored right below navbar top-left -->
         <div
-          class="absolute top-14 left-3 right-3 bg-white rounded-2xl shadow-2xl border border-bread-200/90 p-4 space-y-3 z-10 max-h-[calc(100vh-80px)] overflow-y-auto"
+          class="absolute top-14 left-3 right-3 bg-white rounded-2xl shadow-2xl border border-bread-200/90 p-4 space-y-3 z-10 max-h-[calc(100dvh-80px)] overflow-y-auto"
         >
           <div class="flex items-center justify-between border-b border-bread-100 pb-2">
             <div class="flex items-center gap-2">

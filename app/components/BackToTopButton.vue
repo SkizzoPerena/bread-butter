@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 
 const route = useRoute()
 const isVisible = ref(false)
 const isLaunching = ref(false)
+
+const hideOnMobile = computed(() =>
+  /(?:tasks|guests|playlists?|requirements)(?:\/|$)/i.test(route.path)
+)
 
 function checkScrollPosition() {
   if (typeof window === 'undefined') return
@@ -68,8 +72,11 @@ onUnmounted(() => {
           v-if="isVisible"
           type="button"
           aria-label="Back to top"
-          class="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 size-12 rounded-full bg-toast-500 hover:bg-toast-600 active:bg-toast-700 text-white shadow-lg shadow-toast-900/30 hover:shadow-xl hover:shadow-toast-900/40 border border-white/20 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-toast-300 overflow-visible"
-          :class="{ 'pointer-events-none': isLaunching }"
+          class="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 size-12 rounded-full bg-toast-500 hover:bg-toast-600 active:bg-toast-700 text-white shadow-lg shadow-toast-900/30 hover:shadow-xl hover:shadow-toast-900/40 border border-white/20 items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-toast-300 overflow-visible"
+          :class="[
+            hideOnMobile ? 'hidden md:flex' : 'flex',
+            { 'pointer-events-none': isLaunching },
+          ]"
           @click="scrollToTop"
         >
           <!-- Launchpad blast wave -->

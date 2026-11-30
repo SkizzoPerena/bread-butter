@@ -775,14 +775,14 @@ function copyWebsiteRsvpLink() {
           <div
             class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border"
             :class="isSyncedWithWebsite
-              ? 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/60'
-              : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'"
+              ? 'bg-violet-50 text-violet-800 border-violet-200'
+              : 'bg-amber-50 text-amber-800 border-amber-200'"
           >
-            <UIcon :name="isSyncedWithWebsite ? 'i-lucide-link' : 'i-lucide-sliders'" class="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+            <UIcon :name="isSyncedWithWebsite ? 'i-lucide-link' : 'i-lucide-sliders'" class="w-3.5 h-3.5 text-violet-600" />
             <span>{{ isSyncedWithWebsite ? 'Synced with Website' : 'Custom Style' }}</span>
           </div>
 
-          <div v-if="isPublished" class="text-sm md:text-base font-medium text-violet-600 dark:text-violet-400">
+          <div v-if="isPublished" class="text-sm md:text-base font-medium text-violet-600">
             ✨ Your invitation is live!
           </div>
 
@@ -913,7 +913,7 @@ function copyWebsiteRsvpLink() {
     <!-- Main Content Layout (WebsiteMaker Sidebar + Live Preview) -->
     <div
       class="w-full items-start"
-      :class="isPublished ? 'flex flex-col' : 'grid grid-cols-1 lg:grid-cols-3 lg:h-[calc(100vh-64px)] lg:overflow-hidden'"
+      :class="isPublished ? 'flex flex-col' : 'grid grid-cols-1 lg:grid-cols-3 lg:h-[calc(100dvh-64px)] lg:overflow-hidden'"
     >
       <!-- LEFT SIDE: Step Navigation Sidebar with Vertical Steps Rail -->
       <UDashboardSidebar
@@ -922,9 +922,9 @@ function copyWebsiteRsvpLink() {
         :resizable="false"
         :collapsible="false"
         :toggle="false"
-        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100vh-64px)] z-20"
+        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-[calc(100dvh-64px)] z-20"
         :ui="{
-          root: 'flex! flex-row! w-full! h-145 sm:h-160 lg:h-[calc(100vh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
+          root: 'flex! flex-row! w-full! h-[calc(100dvh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
           header: 'hidden',
           body: 'p-0 overflow-hidden flex flex-row flex-1 min-h-0 w-full h-full bg-white',
           footer: 'hidden'
@@ -1017,19 +1017,19 @@ function copyWebsiteRsvpLink() {
                 </UFormField>
 
                 <!-- Website Destination Info Card -->
-                <div class="rounded-xl p-4 border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/50 space-y-3">
+                <div class="rounded-xl p-4 border border-stone-200 bg-stone-50/70 space-y-3">
                   <div class="flex items-center gap-2">
                     <UIcon name="i-lucide-globe" class="w-4 h-4 text-primary-500" />
-                    <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-700 dark:text-stone-300">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-700">
                       Destination Website
                     </h4>
                   </div>
-                  <p class="text-xs text-stone-500 dark:text-stone-400">
+                  <p class="text-xs text-stone-500">
                     Your invitation features a prominent <strong>"RSVP Here"</strong> button that directs guests straight to your website RSVP.
                   </p>
 
-                  <div v-if="websiteUrl" class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white dark:bg-stone-950 border border-stone-200/80 dark:border-stone-800 text-xs">
-                    <div class="truncate text-stone-600 dark:text-stone-300">
+                  <div v-if="websiteUrl" class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-stone-200/80 text-xs">
+                    <div class="truncate text-stone-600">
                       <span class="text-stone-400">Target URL: </span>
                       <strong class="font-mono text-[11px]">{{ websiteUrl }}</strong>
                     </div>
@@ -1044,7 +1044,7 @@ function copyWebsiteRsvpLink() {
                       Visit
                     </UButton>
                   </div>
-                  <div v-else class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                  <div v-else class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
                     <span>No custom website detected yet.</span>
                     <UButton
                       variant="soft"
@@ -1063,7 +1063,7 @@ function copyWebsiteRsvpLink() {
               <div v-else-if="currentStepData?.id === 'banner-image'" class="flex flex-col gap-5">
                 <!-- Source Selection -->
                 <div class="space-y-2">
-                  <label class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                  <label class="text-xs font-semibold uppercase tracking-wider text-stone-600">
                     Header Banner Source
                   </label>
                   
@@ -1073,18 +1073,18 @@ function copyWebsiteRsvpLink() {
                       type="button"
                       class="flex flex-col text-left p-3.5 rounded-xl border transition-all cursor-pointer relative"
                       :class="bannerImageSource === 'website'
-                        ? 'bg-violet-50/80 border-violet-400 dark:bg-violet-950/40 dark:border-violet-700 ring-2 ring-violet-500/20'
-                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-300'"
+                        ? 'bg-violet-50/80 border-violet-400 ring-2 ring-violet-500/20'
+                        : 'bg-white border-stone-200 hover:border-stone-300'"
                       @click="bannerImageSource = 'website'"
                     >
                       <div class="flex items-center justify-between w-full mb-1">
-                        <div class="flex items-center gap-1.5 font-semibold text-xs text-stone-900 dark:text-stone-100">
+                        <div class="flex items-center gap-1.5 font-semibold text-xs text-stone-900">
                           <UIcon name="i-lucide-globe" class="w-4 h-4 text-violet-500" />
                           <span>Website Banner</span>
                         </div>
                         <span v-if="bannerImageSource === 'website'" class="w-2 h-2 rounded-full bg-violet-600"></span>
                       </div>
-                      <p class="text-[11px] text-stone-500 dark:text-stone-400">
+                      <p class="text-[11px] text-stone-500">
                         Use the header image from your website builder.
                       </p>
                     </button>
@@ -1094,18 +1094,18 @@ function copyWebsiteRsvpLink() {
                       type="button"
                       class="flex flex-col text-left p-3.5 rounded-xl border transition-all cursor-pointer relative"
                       :class="bannerImageSource === 'custom'
-                        ? 'bg-violet-50/80 border-violet-400 dark:bg-violet-950/40 dark:border-violet-700 ring-2 ring-violet-500/20'
-                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-300'"
+                        ? 'bg-violet-50/80 border-violet-400 ring-2 ring-violet-500/20'
+                        : 'bg-white border-stone-200 hover:border-stone-300'"
                       @click="bannerImageSource = 'custom'"
                     >
                       <div class="flex items-center justify-between w-full mb-1">
-                        <div class="flex items-center gap-1.5 font-semibold text-xs text-stone-900 dark:text-stone-100">
+                        <div class="flex items-center gap-1.5 font-semibold text-xs text-stone-900">
                           <UIcon name="i-lucide-upload-cloud" class="w-4 h-4 text-violet-500" />
                           <span>Custom Upload</span>
                         </div>
                         <span v-if="bannerImageSource === 'custom'" class="w-2 h-2 rounded-full bg-violet-600"></span>
                       </div>
-                      <p class="text-[11px] text-stone-500 dark:text-stone-400">
+                      <p class="text-[11px] text-stone-500">
                         Upload a distinct panoramic photo for this invitation.
                       </p>
                     </button>
@@ -1113,12 +1113,12 @@ function copyWebsiteRsvpLink() {
                 </div>
 
                 <!-- Aspect Ratio Advisory Card -->
-                <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
+                <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 space-y-1.5">
                   <div class="flex items-center gap-2 font-semibold">
-                    <UIcon name="i-lucide-proportions" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <UIcon name="i-lucide-proportions" class="w-4 h-4 text-amber-600 shrink-0" />
                     <span>Advisory: 1:5 Aspect Ratio (Horizontal Banner)</span>
                   </div>
-                  <p class="text-[11px] text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
+                  <p class="text-[11px] text-amber-800/90 leading-relaxed">
                     The invitation banner is styled as a wide panoramic strip with an aspect ratio of <strong>1:5</strong> (e.g. 1500 × 300px or 1000 × 200px). Wide horizontal photos work best to avoid top/bottom cropping.
                   </p>
                 </div>
@@ -1126,11 +1126,11 @@ function copyWebsiteRsvpLink() {
                 <!-- Source Content: Website Banner -->
                 <div v-if="bannerImageSource === 'website'" class="space-y-3">
                   <div v-if="websiteBannerUrl" class="space-y-2">
-                    <div class="flex items-center justify-between text-xs text-stone-600 dark:text-stone-400">
+                    <div class="flex items-center justify-between text-xs text-stone-600">
                       <span class="font-medium">Linked Website Banner:</span>
-                      <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">✓ Active</span>
+                      <span class="text-[11px] text-emerald-600 font-medium">✓ Active</span>
                     </div>
-                    <div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 shadow-xs bg-stone-100 dark:bg-stone-900">
+                    <div class="rounded-xl overflow-hidden border border-stone-200 shadow-xs bg-stone-100">
                       <img
                         :src="websiteBannerUrl"
                         alt="Website Header"
@@ -1141,9 +1141,9 @@ function copyWebsiteRsvpLink() {
                       Automatically pulls the main header image from your custom website.
                     </p>
                   </div>
-                  <div v-else class="p-4 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900/40 text-center space-y-2">
+                  <div v-else class="p-4 rounded-xl border border-dashed border-stone-300 bg-stone-50 text-center space-y-2">
                     <UIcon name="i-lucide-image-off" class="w-7 h-7 text-stone-400 mx-auto" />
-                    <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">
+                    <p class="text-xs text-stone-600 font-medium">
                       No header image found on your custom website.
                     </p>
                     <p class="text-[11px] text-stone-500">
@@ -1173,12 +1173,12 @@ function copyWebsiteRsvpLink() {
 
                   <!-- Uploaded Preview -->
                   <div v-if="customBannerDataUrl" class="space-y-2.5">
-                    <div class="flex items-center justify-between text-xs text-stone-600 dark:text-stone-400">
+                    <div class="flex items-center justify-between text-xs text-stone-600">
                       <span class="font-medium">Custom Banner Preview:</span>
-                      <span class="text-[11px] text-violet-600 dark:text-violet-400 font-medium">1:5 Ratio</span>
+                      <span class="text-[11px] text-violet-600 font-medium">1:5 Ratio</span>
                     </div>
 
-                    <div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 shadow-xs bg-stone-100 dark:bg-stone-900">
+                    <div class="rounded-xl overflow-hidden border border-stone-200 shadow-xs bg-stone-100">
                       <img
                         :src="customBannerDataUrl"
                         alt="Custom Banner"
@@ -1211,17 +1211,17 @@ function copyWebsiteRsvpLink() {
                   <!-- Dropzone when no image uploaded yet -->
                   <div
                     v-else
-                    class="p-6 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 hover:border-violet-400 dark:hover:border-violet-600 transition-colors text-center cursor-pointer space-y-2 bg-stone-50/50 dark:bg-stone-900/30"
+                    class="p-6 rounded-xl border-2 border-dashed border-stone-300 hover:border-violet-400 transition-colors text-center cursor-pointer space-y-2 bg-stone-50/50"
                     @click="fileInputRef?.click()"
                   >
-                    <div class="w-10 h-10 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400 flex items-center justify-center mx-auto">
+                    <div class="w-10 h-10 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center mx-auto">
                       <UIcon name="i-lucide-upload" class="w-5 h-5" />
                     </div>
                     <div>
-                      <p class="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                      <p class="text-xs font-semibold text-stone-800">
                         Click to upload your 1:5 banner image
                       </p>
-                      <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                      <p class="text-[11px] text-stone-500 mt-0.5">
                         PNG, JPG, or WEBP (Max 10MB)
                       </p>
                     </div>
@@ -1229,11 +1229,11 @@ function copyWebsiteRsvpLink() {
                 </div>
 
                 <!-- Disable / Enable Banner Option -->
-                <div class="pt-2 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs">
+                <div class="pt-2 border-t border-stone-200 flex items-center justify-between text-xs">
                   <span class="text-stone-500">Don't want an image on the invitation?</span>
                   <button
                     type="button"
-                    class="text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                    class="text-[11px] font-semibold text-violet-600 hover:underline cursor-pointer"
                     @click="bannerImageSource = bannerImageSource === 'none' ? (websiteBannerUrl ? 'website' : 'custom') : 'none'"
                   >
                     {{ bannerImageSource === 'none' ? 'Enable Banner Image' : 'Disable Banner Image' }}
@@ -1247,22 +1247,22 @@ function copyWebsiteRsvpLink() {
                 <div
                   class="rounded-xl p-4 border transition-all"
                   :class="isSyncedWithWebsite
-                    ? 'bg-violet-50/70 border-violet-200 dark:bg-violet-950/30 dark:border-violet-800/60'
-                    : 'bg-white border-stone-200 dark:bg-stone-900/50 dark:border-stone-800'"
+                    ? 'bg-violet-50/70 border-violet-200'
+                    : 'bg-white border-stone-200'"
                 >
                   <div class="flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                       <div
                         class="p-2 rounded-lg"
-                        :class="isSyncedWithWebsite ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300' : 'bg-stone-200/70 text-stone-600 dark:bg-stone-800 dark:text-stone-300'"
+                        :class="isSyncedWithWebsite ? 'bg-violet-100 text-violet-700' : 'bg-stone-200/70 text-stone-600'"
                       >
                         <UIcon :name="isSyncedWithWebsite ? 'i-lucide-sparkles' : 'i-lucide-sliders'" class="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 class="text-sm font-semibold text-stone-900 dark:text-white">
+                        <h4 class="text-sm font-semibold text-stone-900">
                           {{ isSyncedWithWebsite ? 'Synced with Website Maker' : 'Independent Invitation Style' }}
                         </h4>
-                        <p class="text-xs text-stone-500 dark:text-stone-400">
+                        <p class="text-xs text-stone-500">
                           {{ isSyncedWithWebsite ? 'Matching the website colors and typography' : 'Customizing styling specifically for this invitation' }}
                         </p>
                       </div>
@@ -1271,10 +1271,10 @@ function copyWebsiteRsvpLink() {
                   </div>
 
                   <!-- Website Theme Info Pill -->
-                  <div v-if="isSyncedWithWebsite" class="mt-4 pt-3 border-t border-violet-200/60 dark:border-violet-800/40 space-y-3">
+                  <div v-if="isSyncedWithWebsite" class="mt-4 pt-3 border-t border-violet-200/60 space-y-3">
                     <div class="flex items-center justify-between text-xs">
-                      <span class="text-stone-600 dark:text-stone-400">Active Website Palette:</span>
-                      <span class="font-semibold text-stone-900 dark:text-stone-100">{{ websitePalette.name }}</span>
+                      <span class="text-stone-600">Active Website Palette:</span>
+                      <span class="font-semibold text-stone-900">{{ websitePalette.name }}</span>
                     </div>
 
                     <!-- Color Swatches Display -->
@@ -1282,15 +1282,15 @@ function copyWebsiteRsvpLink() {
                       <div
                         v-for="(hex, key) in websitePalette.colors"
                         :key="key"
-                        class="flex-1 h-6 rounded-md border border-black/10 dark:border-white/10 relative group"
+                        class="flex-1 h-6 rounded-md border border-black/10 relative group"
                         :style="{ backgroundColor: hex }"
                         :title="`${key}: ${hex}`"
                       />
                     </div>
 
                     <div class="flex items-center justify-between text-xs pt-1">
-                      <span class="text-stone-600 dark:text-stone-400">Active Fonts:</span>
-                      <span class="font-semibold text-stone-900 dark:text-stone-100 truncate max-w-45">
+                      <span class="text-stone-600">Active Fonts:</span>
+                      <span class="font-semibold text-stone-900 truncate max-w-45">
                         {{ websiteTypography.headerFont }} + {{ websiteTypography.subheaderFont }}
                       </span>
                     </div>
@@ -1324,7 +1324,7 @@ function copyWebsiteRsvpLink() {
                 </div>
 
                 <!-- Dedicated Invitation Color Customization Section -->
-                <div class="p-3.5 rounded-xl border border-violet-200 dark:border-violet-800/60 bg-white dark:bg-stone-900 shadow-xs space-y-3">
+                <div class="p-3.5 rounded-xl border border-violet-200 bg-white shadow-xs space-y-3">
                   <!-- Background Color -->
                   <div class="flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
@@ -1341,8 +1341,8 @@ function copyWebsiteRsvpLink() {
                         />
                       </label>
                       <div>
-                        <h4 class="text-xs font-bold text-stone-900 dark:text-white">Invitation Background</h4>
-                        <p class="text-[10px] text-stone-500 dark:text-stone-400">
+                        <h4 class="text-xs font-bold text-stone-900">Invitation Background</h4>
+                        <p class="text-[10px] text-stone-500">
                           Card paper background color
                         </p>
                       </div>
@@ -1353,14 +1353,14 @@ function copyWebsiteRsvpLink() {
                         type="text"
                         :value="effectivePalette.colors.primary"
                         maxlength="7"
-                        class="w-20 px-2 py-1 text-xs font-mono uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-500 text-center font-semibold"
+                        class="w-20 px-2 py-1 text-xs font-mono uppercase bg-stone-50 border border-stone-200 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-500 text-center font-semibold"
                         @change="e => onBackgroundColorInput((e.target as HTMLInputElement).value)"
                       />
                     </div>
                   </div>
 
                   <!-- Divider between colors -->
-                  <div class="border-t border-stone-200/60 dark:border-stone-800/60" />
+                  <div class="border-t border-stone-200/60" />
 
                   <!-- Accent Color -->
                   <div class="flex items-center justify-between gap-3">
@@ -1378,8 +1378,8 @@ function copyWebsiteRsvpLink() {
                         />
                       </label>
                       <div>
-                        <h4 class="text-xs font-bold text-stone-900 dark:text-white">Invitation Accent Color</h4>
-                        <p class="text-[10px] text-stone-500 dark:text-stone-400">
+                        <h4 class="text-xs font-bold text-stone-900">Invitation Accent Color</h4>
+                        <p class="text-[10px] text-stone-500">
                           Borders, RSVP button, and divider star
                         </p>
                       </div>
@@ -1390,13 +1390,13 @@ function copyWebsiteRsvpLink() {
                         type="text"
                         :value="effectivePalette.colors.secondary"
                         maxlength="7"
-                        class="w-20 px-2 py-1 text-xs font-mono uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-500 text-center font-semibold"
+                        class="w-20 px-2 py-1 text-xs font-mono uppercase bg-stone-50 border border-stone-200 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-500 text-center font-semibold"
                         @change="e => onAccentColorInput((e.target as HTMLInputElement).value)"
                       />
                     </div>
                   </div>
 
-                  <p class="text-[11px] text-stone-600 dark:text-stone-400 leading-normal pt-1 border-t border-stone-200/40 dark:border-stone-800/40">
+                  <p class="text-[11px] text-stone-600 leading-normal pt-1 border-t border-stone-200/40">
                     The background styles the full stationery card and email image, while the accent color styles the <strong>"RSVP Here"</strong> button and borders.
                   </p>
                 </div>
@@ -1414,16 +1414,16 @@ function copyWebsiteRsvpLink() {
                         type="button"
                         class="p-2.5 rounded-lg border text-left transition-all text-xs flex flex-col gap-1.5"
                         :class="customPaletteName === palette.name
-                          ? 'border-violet-500 ring-1 ring-violet-500 bg-violet-50/40 dark:bg-violet-950/20'
-                          : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'"
+                          ? 'border-violet-500 ring-1 ring-violet-500 bg-violet-50/40'
+                          : 'border-stone-200 hover:border-stone-300'"
                         @click="selectPresetPalette(palette)"
                       >
-                        <span class="font-medium text-stone-900 dark:text-stone-100 truncate">{{ palette.name }}</span>
+                        <span class="font-medium text-stone-900 truncate">{{ palette.name }}</span>
                         <div class="flex items-center gap-1">
                           <span
                             v-for="(color, cKey) in palette.colors"
                             :key="cKey"
-                            class="w-3.5 h-3.5 rounded-full border border-black/10 dark:border-white/10"
+                            class="w-3.5 h-3.5 rounded-full border border-black/10"
                             :style="{ backgroundColor: color }"
                           />
                         </div>
@@ -1442,12 +1442,12 @@ function copyWebsiteRsvpLink() {
                         type="button"
                         class="p-2.5 rounded-lg border text-left transition-all text-xs flex flex-col gap-1"
                         :class="customTypographyName === typo.name
-                          ? 'border-violet-500 ring-1 ring-violet-500 bg-violet-50/40 dark:bg-violet-950/20'
-                          : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'"
+                          ? 'border-violet-500 ring-1 ring-violet-500 bg-violet-50/40'
+                          : 'border-stone-200 hover:border-stone-300'"
                         @click="selectPresetTypography(typo)"
                       >
-                        <span class="font-medium text-stone-900 dark:text-stone-100 truncate">{{ typo.name }}</span>
-                        <span class="text-[11px] text-stone-500 dark:text-stone-400 truncate" :style="{ fontFamily: typo.headerFont }">
+                        <span class="font-medium text-stone-900 truncate">{{ typo.name }}</span>
+                        <span class="text-[11px] text-stone-500 truncate" :style="{ fontFamily: typo.headerFont }">
                           {{ typo.headerFont }}
                         </span>
                       </button>
@@ -1461,14 +1461,14 @@ function copyWebsiteRsvpLink() {
           <!-- Static Invert Colors Option (Static at bottom of scroll area for Step 4) -->
           <div
             v-if="currentStepData?.id === 'style-cohesion'"
-            class="px-6 py-2.5 bg-stone-50 dark:bg-stone-900 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between shrink-0"
+            class="px-6 py-2.5 bg-stone-50 border-t border-stone-200/80 flex items-center justify-between shrink-0"
           >
             <div class="pr-2">
               <div class="flex items-center gap-1.5">
-                <UIcon name="i-lucide-arrow-left-right" class="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                <h4 class="text-xs font-bold text-stone-900 dark:text-white">Invert Colors</h4>
+                <UIcon name="i-lucide-arrow-left-right" class="w-4 h-4 text-violet-600" />
+                <h4 class="text-xs font-bold text-stone-900">Invert Colors</h4>
               </div>
-              <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              <p class="text-[11px] text-stone-500 mt-0.5">
                 Swap background and text colors for dark or vibrant stationery styling.
               </p>
             </div>
@@ -1518,7 +1518,7 @@ function copyWebsiteRsvpLink() {
         ref="previewPaneRef"
         :class="isPublished
           ? 'max-w-3xl mx-auto w-full p-4 sm:p-6 lg:p-8 flex flex-col gap-4'
-          : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 flex flex-col items-center justify-center lg:h-[calc(100vh-64px)] lg:overflow-hidden'"
+          : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 flex flex-col items-center justify-center lg:h-[calc(100dvh-64px)] lg:overflow-hidden'"
       >
         <div v-if="cardUploadFailed" class="w-full flex items-center justify-end px-1 shrink-0">
           <UButton
@@ -1699,7 +1699,7 @@ function copyWebsiteRsvpLink() {
 
                 <p
                   data-card-capture-hide
-                  class="text-[11px] text-stone-500 dark:text-stone-400 mt-1"
+                  class="text-[11px] text-stone-500 mt-1"
                   :style="{ fontFamily: effectiveTypography.bodyFont }"
                 >
                   {{ websiteUrl ? 'Directs guests to your website RSVP' : 'Will direct guests to your website RSVP once created' }}

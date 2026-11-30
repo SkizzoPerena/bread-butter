@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QRCode from 'qrcode'
 import type { GatheringRecord, SeatingGuestRecord, CheckInResult } from '~/types/seating'
 import { guestDisplayName } from '~/types/seating'
 import { getApiErrorMessage } from '~/types/auth'
@@ -177,6 +178,27 @@ function tableFor(guest: SeatingGuestRecord) {
   return gathering.value?.tables.find((table) => table._id === guest.tableId)
 }
 
+async function downloadQrCode() {
+  if (!lookupUrl.value) return
+  try {
+    const dataUrl = await QRCode.toDataURL(lookupUrl.value, {
+      width: 600,
+      margin: 2,
+      color: { dark: '#1a0a10', light: '#ffffff' },
+    })
+    const link = document.createElement('a')
+    const slug = (gathering.value?.name || 'jam').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jam'
+    link.href = dataUrl
+    link.download = `${slug}-seat-finder-qr.png`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    toast.add({ title: 'QR code downloaded', color: 'success' })
+  } catch (error) {
+    toast.add({ title: 'Could not download QR code', description: getApiErrorMessage(error), color: 'error' })
+  }
+}
+
 async function downloadGuests() {
   try {
     const blob = await seating.exportGuests(gatheringId.value)
@@ -207,6 +229,16 @@ async function downloadGuests() {
           label="Back to Workspace"
           class="text-bread-200 hover:text-white cursor-pointer font-semibold -ml-2"
           @click="followLink($event, `/jam/dashboard/${gatheringId}`)"
+        />
+        <UButton
+          v-if="gathering && gathering.status === 'ACTIVE' && lookupUrl"
+          icon="i-lucide-download"
+          color="bread"
+          variant="solid"
+          size="sm"
+          label="Download QR"
+          class="cursor-pointer font-semibold shadow-xs"
+          @click="downloadQrCode"
         />
       </div>
 

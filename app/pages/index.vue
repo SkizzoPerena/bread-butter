@@ -248,22 +248,22 @@ onMounted(async () => {
     <div
       v-if="isCheckingAuth"
       id="auth-checking-overlay"
-      class="fixed inset-0 z-100 flex flex-col items-center justify-center bg-bread-400/95 dark:bg-toast-950/95 backdrop-blur-xs select-none"
+      class="fixed inset-0 z-100 flex flex-col items-center justify-center bg-bread-400/95 backdrop-blur-xs select-none"
     >
       <div class="flex flex-col items-center gap-4 text-center px-4">
         <!-- Spinner & Brand Icon -->
         <div class="relative flex items-center justify-center">
-          <div class="w-16 h-16 rounded-2xl bg-bread-300/80 dark:bg-toast-900 flex items-center justify-center shadow-inner">
-            <UIcon name="i-lucide-sparkles" class="w-7 h-7 text-toast-800 dark:text-toast-200 animate-pulse" />
+          <div class="w-16 h-16 rounded-2xl bg-bread-300/80 flex items-center justify-center shadow-inner">
+            <UIcon name="i-lucide-sparkles" class="w-7 h-7 text-toast-800 animate-pulse" />
           </div>
-          <div class="absolute -inset-1.5 rounded-2xl border-2 border-toast-400/30 border-t-toast-800 dark:border-t-toast-200 animate-spin" />
+          <div class="absolute -inset-1.5 rounded-2xl border-2 border-toast-400/30 border-t-toast-800 animate-spin" />
         </div>
 
         <div class="space-y-1">
-          <h2 class="font-serif text-xl font-bold text-toast-900 dark:text-toast-100 tracking-wide">
+          <h2 class="font-serif text-xl font-bold text-toast-900 tracking-wide">
             Bread &amp; Butter
           </h2>
-          <p class="text-xs font-medium text-toast-600 dark:text-toast-400">
+          <p class="text-xs font-medium text-toast-600">
             Checking your session...
           </p>
         </div>

@@ -1319,7 +1319,7 @@ interface PriorityDashboardTask {
 function getTaskDashboardTheme(_category?: string, priority?: 'urgent' | 'important') {
   return {
     bg: 'bg-toast-500/20',
-    text: 'text-toast-700 dark:text-toast-400',
+    text: 'text-toast-700',
     border: 'border-toast-500/40',
     dot: priority === 'important' ? 'bg-amber-500' : 'bg-red-500',
     icon: 'i-lucide-check-circle',
@@ -1327,7 +1327,7 @@ function getTaskDashboardTheme(_category?: string, priority?: 'urgent' | 'import
     cardHoverBg: 'hover:bg-toast-500/18',
     cardBorder: 'border-toast-500/30',
     cardHoverBorder: 'hover:border-toast-500/50',
-    hoverText: 'group-hover:text-toast-900 dark:group-hover:text-toast-200',
+    hoverText: 'group-hover:text-toast-900',
   }
 }
 
@@ -1572,7 +1572,7 @@ watch(eventId, () => {
 
 <template>
   <div
-    class="event-dashboard-root h-[calc(100vh-64px)] flex flex-col w-full bg-bread-400 overflow-y-auto lg:overflow-hidden">
+    class="event-dashboard-root h-[calc(100dvh-64px)] flex flex-col w-full bg-bread-400 overflow-y-auto lg:overflow-hidden">
     <!-- Navbar Actions Teleport -->
     <ClientOnly>
       <Teleport to="#event-navbar-actions">
@@ -1617,7 +1617,7 @@ watch(eventId, () => {
           @click="activeMobileTab = 'launcher'">
           Quick Launch
           <span v-if="currentFlowStepAction"
-            class="inline-flex size-2 rounded-full bg-rose-500 ml-1.5 align-middle animate-pulse" />
+            class="inline-flex size-2 rounded-full bg-amber-500 ml-1.5 align-middle animate-pulse" />
         </button>
         <button type="button"
           class="flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all text-center cursor-pointer"
@@ -1646,7 +1646,7 @@ watch(eventId, () => {
                   isDashboardItemBlocked(item)
                     ? 'opacity-70 group-hover:opacity-100 group-hover:scale-105'
                     : ['group-hover:scale-105 group-active:scale-95'],
-                  currentFlowStepAction === item.action ? 'ring-2 ring-rose-500 ring-offset-2' : '',
+                  currentFlowStepAction === item.action ? 'ring-2 ring-amber-500 ring-offset-2' : '',
                 ]">
                 <UIcon :name="item.icon" class="size-5 sm:size-6 text-white shrink-0" />
               </div>
@@ -1654,7 +1654,8 @@ watch(eventId, () => {
               <div v-if="currentFlowStepAction === item.action"
                 class="absolute -top-1 -right-1 z-20 flex items-center justify-center pointer-events-none"
                 :title="`Current Step: ${item.label}`">
-                <span class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-rose-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
+                <span
+                  class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-amber-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
                   !
                 </span>
               </div>
@@ -1680,37 +1681,28 @@ watch(eventId, () => {
         class="relative lg:col-span-3 p-3 sm:p-3.5 lg:p-4 flex flex-col gap-3.5 sm:gap-4 bg-toast-50/20 h-auto min-h-full lg:h-full overflow-y-auto lg:overflow-hidden justify-start lg:justify-between"
         :class="isWorkspaceFlowLocked ? 'overflow-hidden' : ''">
         <!-- Flow Onboarding Workspace Overlay -->
-        <div
-          v-if="isWorkspaceFlowLocked"
-          class="absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-        >
+        <div v-if="isWorkspaceFlowLocked"
+          class="absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           <div
-            class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-toast-200/90 p-5 sm:p-6 flex flex-col items-center text-center my-auto shrink-0 pointer-events-auto"
-          >
+            class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-toast-200/90 p-5 sm:p-6 flex flex-col items-center text-center my-auto shrink-0 pointer-events-auto">
             <!-- 4-Step Progress Indicator (Nuxt UI native UStepper) -->
             <div class="w-full mb-5 px-1">
-              <UStepper
-                :items="flowStepperItems"
-                :model-value="currentFlowStepIndex"
-                color="primary"
-                size="xs"
-                class="w-full select-none pointer-events-none"
-                :ui="{
+              <UStepper :items="flowStepperItems" :model-value="currentFlowStepIndex" color="primary" size="xs"
+                class="w-full select-none pointer-events-none" :ui="{
                   title: 'text-[10.5px] sm:text-xs font-medium group-data-[state=active]:font-bold text-toast-900 group-data-[state=active]:text-toast-950 group-data-[state=completed]:text-toast-700'
-                }"
-              />
+                }" />
             </div>
 
             <!-- Active Step Icon Badge -->
             <div class="relative mb-3">
               <div
                 class="size-14 sm:size-16 rounded-2xl border flex items-center justify-center shadow-inner transition-colors"
-                :class="[flowStepDetails.iconBgClass, flowStepDetails.iconTextClass]"
-              >
+                :class="[flowStepDetails.iconBgClass, flowStepDetails.iconTextClass]">
                 <UIcon :name="flowStepDetails.icon" class="size-7 sm:size-8" />
               </div>
               <span class="absolute -top-1.5 -right-1.5 flex size-4">
-                <span class="inline-flex items-center justify-center size-4 rounded-full bg-rose-500 text-white text-[9px] font-bold shadow-xs">!</span>
+                <span
+                  class="inline-flex items-center justify-center size-4 rounded-full bg-amber-500 text-white text-[9px] font-bold shadow-xs">!</span>
               </span>
             </div>
 
@@ -1723,13 +1715,9 @@ watch(eventId, () => {
             </p>
 
             <!-- Action Button -->
-            <UButton
-              color="primary"
-              size="lg"
+            <UButton color="primary" size="lg"
               class="w-full sm:w-auto px-6 py-2.5 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-toast-600 hover:bg-toast-700 active:bg-toast-800 text-white rounded-xl"
-              trailing-icon="i-lucide-arrow-right"
-              @click="navigateToCurrentFlowStep"
-            >
+              trailing-icon="i-lucide-arrow-right" @click="navigateToCurrentFlowStep">
               {{ flowStepDetails.buttonLabel }}
             </UButton>
           </div>
@@ -1789,7 +1777,8 @@ watch(eventId, () => {
         </div>
 
         <!-- 2. Main Workspace Split: Left = Priority Tasks & Tasks by Status stacked, Right = Financial Snapshot & Planning Health stacked -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 lg:flex-1 w-full items-stretch min-h-fit lg:min-h-0">
+        <div
+          class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 lg:flex-1 w-full items-stretch min-h-fit lg:min-h-0">
           <!-- Left Column: Stacked Containers (Top: Priority Tasks, Bottom: Tasks by Status / Pie Chart) -->
           <div ref="leftColumnRef" class="flex flex-col gap-3.5 sm:gap-4 h-auto lg:h-full w-full min-h-fit lg:min-h-0">
             <!-- Top Container: Priority Tasks (Urgent & Important) -->
@@ -1824,7 +1813,8 @@ watch(eventId, () => {
                       <span class="size-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
                       <span class="truncate">URGENT</span>
                     </div>
-                    <span class="dash-desc-text text-muted font-medium shrink-0">{{ urgentTasks.length }} task{{ urgentTasks.length === 1 ? '' : 's' }}</span>
+                    <span class="dash-desc-text text-muted font-medium shrink-0">{{ urgentTasks.length }} task{{
+                      urgentTasks.length === 1 ? '' : 's' }}</span>
                   </div>
                   <div ref="priorityTasksListRef" class="flex flex-col gap-1.5 flex-1 min-h-0 overflow-hidden">
                     <template v-if="displayedUrgentTasks.length > 0">
@@ -1859,7 +1849,8 @@ watch(eventId, () => {
                     </template>
                     <div v-else class="flex-1 flex flex-col items-center justify-center py-6 text-center px-2">
                       <p class="text-xs text-muted font-medium">No tasks</p>
-                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks that are due within 2 weeks will be listed here</p>
+                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks that are due within 2 weeks will
+                        be listed here</p>
                     </div>
                   </div>
                 </div>
@@ -1872,7 +1863,8 @@ watch(eventId, () => {
                       <span class="size-1.5 rounded-full bg-amber-500 shrink-0" />
                       <span class="truncate">IMPORTANT</span>
                     </div>
-                    <span class="dash-desc-text text-muted font-medium shrink-0">{{ importantTasks.length }} task{{ importantTasks.length === 1 ? '' : 's' }}</span>
+                    <span class="dash-desc-text text-muted font-medium shrink-0">{{ importantTasks.length }} task{{
+                      importantTasks.length === 1 ? '' : 's' }}</span>
                   </div>
                   <div class="flex flex-col gap-1.5 flex-1 min-h-0 overflow-hidden">
                     <template v-if="displayedImportantTasks.length > 0">
@@ -1907,7 +1899,8 @@ watch(eventId, () => {
                     </template>
                     <div v-else class="flex-1 flex flex-col items-center justify-center py-6 text-center px-2">
                       <p class="text-xs text-muted font-medium">No tasks</p>
-                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks marked as important will be listed here</p>
+                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks marked as important will be listed
+                        here</p>
                     </div>
                   </div>
                 </div>
@@ -1918,7 +1911,8 @@ watch(eventId, () => {
             <div ref="tasksByStatusContainerRef"
               class="white-bread-container p-3 sm:p-3.5 lg:p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-center w-full min-h-fit lg:min-h-0 h-auto lg:flex-1">
               <!-- Left: Header & 2-Col Legend (2/3 of Container) -->
-              <div class="sm:col-span-2 flex flex-col justify-between h-auto sm:h-full w-full min-h-fit sm:min-h-0 gap-1.5 sm:gap-2">
+              <div
+                class="sm:col-span-2 flex flex-col justify-between h-auto sm:h-full w-full min-h-fit sm:min-h-0 gap-1.5 sm:gap-2">
                 <div
                   class="flex items-center justify-between gap-2 border-b border-bread-200/60 pb-1.5 sm:pb-2 shrink-0">
                   <div class="flex items-center gap-1.5 min-w-0">
@@ -1953,7 +1947,8 @@ watch(eventId, () => {
               </div>
 
               <!-- Right: Pie Chart (1/3 of Container) -->
-              <div class="sm:col-span-1 flex items-center justify-center w-full h-40 sm:h-full min-h-0 min-w-0 relative">
+              <div
+                class="sm:col-span-1 flex items-center justify-center w-full h-40 sm:h-full min-h-0 min-w-0 relative">
                 <div class="w-full max-h-full aspect-square flex items-center justify-center relative min-h-0 min-w-0">
                   <PieChart :data="taskStatusChartData" :colors="TASK_STATUS_COLORS" :show-legend="false" size="fill"
                     class="w-full h-full min-h-0" chart-class="w-full h-full min-h-0" />
@@ -1989,7 +1984,8 @@ watch(eventId, () => {
               </div>
 
               <!-- Financial Metrics Grid -->
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
+              <div
+                class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
                 <!-- 1. Target Budget -->
                 <div
                   class="h-auto min-h-20 sm:min-h-22 lg:h-full flex flex-col justify-between p-2.5 sm:p-2.5 lg:p-2 xl:p-3 gap-1.5 sm:gap-1 rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors min-w-0 cursor-pointer"
@@ -2121,7 +2117,8 @@ watch(eventId, () => {
               </div>
 
               <!-- 3 Required Planning Health Indicators -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
+              <div
+                class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
                 <!-- 1. Overdue tasks -->
                 <div role="button" tabindex="0" title="Click to view tasks"
                   class="h-auto min-h-24 sm:min-h-28 lg:h-full flex flex-col justify-between p-3 sm:p-3 lg:p-2.5 xl:p-3.5 gap-2 sm:gap-1.5 rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/70 hover:border-bread-300 hover:shadow-sm cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-all min-w-0"
@@ -2216,7 +2213,8 @@ watch(eventId, () => {
         :ui="{ root: 'min-h-0 lg:h-full flex flex-col overflow-hidden p-3 sm:p-3.5 lg:p-4' }">
         <div class="my-auto flex flex-col items-center justify-center w-full px-1 sm:px-2">
           <!-- Panel Header -->
-          <div class="pb-3 sm:pb-4 flex flex-col items-center gap-1.5 shrink-0 text-center justify-center max-w-full min-w-0">
+          <div
+            class="pb-3 sm:pb-4 flex flex-col items-center gap-1.5 shrink-0 text-center justify-center max-w-full min-w-0">
             <div class="flex items-center gap-1.5 justify-center max-w-full min-w-0">
               <h2 class="dash-container-header font-serif text-toast-500 font-bold leading-tight truncate">Quick
                 Navigation</h2>
@@ -2230,8 +2228,8 @@ watch(eventId, () => {
             </div>
             <!-- Onboarding Flow Indicator Pill -->
             <div v-if="currentFlowStep"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[10px] sm:text-[11px] font-semibold shadow-2xs">
-              <span class="size-2 rounded-full bg-rose-500 shrink-0" />
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-[10px] sm:text-[11px] font-semibold shadow-2xs">
+              <span class="size-2 rounded-full bg-amber-500 shrink-0" />
               <span class="truncate">Next Step: {{ currentFlowStep.label }}</span>
             </div>
           </div>
@@ -2243,17 +2241,17 @@ watch(eventId, () => {
               class="group relative flex flex-col items-center justify-center w-full aspect-square p-1 sm:p-1.5 rounded-xl shadow-xs transition-all duration-200 hover:shadow-sm hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none select-none cursor-pointer"
               :class="[
                 item.bgClass,
-                currentFlowStepAction === item.action ? 'ring-2 ring-rose-500 shadow-sm shadow-rose-500/20' : item.ringClass,
+                currentFlowStepAction === item.action ? 'ring-2 ring-amber-500 shadow-sm shadow-amber-500/20' : item.ringClass,
                 item.hoverClass,
                 item.textClass
-              ]"
-              @click="onQuickNavItemClick(item)" @mouseenter="onDashboardItemMouseEnter($event, item)"
+              ]" @click="onQuickNavItemClick(item)" @mouseenter="onDashboardItemMouseEnter($event, item)"
               @mousemove="onDashboardItemMouseMove($event)" @mouseleave="onDashboardItemMouseLeave">
               <!-- Current Flow Step Alert Badge -->
               <div v-if="currentFlowStepAction === item.action"
                 class="absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center pointer-events-none"
                 :title="`Current Step: ${item.label}`">
-                <span class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-rose-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
+                <span
+                  class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-amber-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
                   !
                 </span>
               </div>
@@ -2387,8 +2385,8 @@ watch(eventId, () => {
                   class="text-[10px] text-black font-semibold">
                   Upgrade
                 </UBadge>
-                <UBadge v-else-if="currentFlowStepAction === activeTooltipData.action" color="error" size="xs" variant="solid"
-                  class="text-[10px] text-white font-semibold">
+                <UBadge v-else-if="currentFlowStepAction === activeTooltipData.action" color="error" size="xs"
+                  variant="solid" class="text-[10px] text-white font-semibold">
                   Current Step
                 </UBadge>
               </div>

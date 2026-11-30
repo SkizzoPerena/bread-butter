@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import type {
-  SupplierTier,
-  DirectorySupplier,
-  SupplierSubCategory
+import {
+  SUPPLIER_TAG_LABELS,
+  type SupplierTier,
+  type DirectorySupplier,
+  type SupplierSubCategory
 } from '~/data/suppliersDirectory'
 import { useSuppliersDirectory } from '~/composables/useSuppliersDirectory'
 
@@ -114,7 +115,20 @@ const filteredCategories = computed(() => {
               const matchesCategory = cat.title.toLowerCase().includes(query)
               const matchesSubcategory = sub.title.toLowerCase().includes(query)
               const matchesTier = v.tier.toLowerCase().includes(query)
-              return matchesName || matchesTagline || matchesCategory || matchesSubcategory || matchesTier
+              const matchesTags =
+                v.tags?.some(
+                  (tag) =>
+                    tag.toLowerCase().includes(query) ||
+                    SUPPLIER_TAG_LABELS[tag].toLowerCase().includes(query)
+                ) ?? false
+              return (
+                matchesName ||
+                matchesTagline ||
+                matchesCategory ||
+                matchesSubcategory ||
+                matchesTier ||
+                matchesTags
+              )
             })
           }
 

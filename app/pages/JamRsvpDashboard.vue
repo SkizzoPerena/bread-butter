@@ -391,7 +391,7 @@ watch(gatheringId, () => {
 
 <template>
   <div
-    class="rsvp-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30">
+    class="rsvp-page-root w-full min-h-[calc(100dvh-64px)] lg:h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30">
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
       <!-- Desktop Navbar Actions (Right Side) -->
@@ -440,7 +440,7 @@ watch(gatheringId, () => {
 
     <!-- ================= LEFT DIVISION (col-span-1): RSVP Overview & Metrics Sidebar (Hidden on Mobile) ================= -->
     <aside
-      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
+      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
       <div class="space-y-6">
         <!-- RSVP Overview -->
         <div class="space-y-3">
@@ -552,7 +552,7 @@ watch(gatheringId, () => {
 
     <!-- ================= RIGHT DIVISION (col-span-3): Workspace ================= -->
     <main
-      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30">
+      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30">
       <!-- Top Sticky Toolbar -->
       <header
         class="bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0 z-10 w-full">

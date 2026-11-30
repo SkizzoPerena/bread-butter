@@ -57,11 +57,8 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  colorMode: {
-    preference: 'light' // Sets the default to light mode
-  },
-
   ui: {
+    colorMode: false,
     theme: {
       colors: [
         'primary',

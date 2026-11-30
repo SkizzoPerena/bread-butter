@@ -31,6 +31,8 @@ export interface CustomSiteViewModel {
   whereToStayLatitude?: number | null
   whereToStayLongitude?: number | null
   rsvpDeadlineDate: string
+  eventDate?: string
+  eventVenue?: string
   palette: ColorPalette
   typography: TypographySet
   headingContent: string
@@ -128,6 +130,8 @@ export function customSiteToViewModel(site: PublicCustomSiteRecord): CustomSiteV
     whereToStayLatitude: site.whereToStay?.latitude ?? motifConfig?.whereToStay?.latitude ?? null,
     whereToStayLongitude: site.whereToStay?.longitude ?? motifConfig?.whereToStay?.longitude ?? null,
     rsvpDeadlineDate: '',
+    eventDate: site.eventDate || site.schedule?.[0]?.date || '',
+    eventVenue: site.eventVenue || site.whereToStay?.location || site.schedule?.[0]?.location || '',
     palette: colorSource
       ? {
           name: paletteName || 'Custom',

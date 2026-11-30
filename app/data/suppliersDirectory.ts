@@ -1,3 +1,8 @@
+import { resolveSupplierTags, type SupplierTag } from '~/data/supplierTags'
+
+export type { SupplierTag } from '~/data/supplierTags'
+export { SUPPLIER_TAG_LABELS, resolveSupplierTags, getRequirementTargetTags } from '~/data/supplierTags'
+
 export type SupplierTier = 'bread-basket' | 'loaf' | 'slice'
 
 export interface DirectorySupplier {
@@ -5,6 +10,7 @@ export interface DirectorySupplier {
   _id?: string
   name: string
   tier: SupplierTier
+  tags?: SupplierTag[]
   logo?: string
   tagline?: string
   badge?: string
@@ -76,7 +82,7 @@ export function createDirectorySupplier(
 
 // Curated suppliers directory categorized across our 8 core wedding planning verticals,
 // organized in the signature 3-tier hierarchy: Bread Basket, Loaf, and Slice.
-export const SUPPLIERS_DIRECTORY_DATA: SupplierCategory[] = [
+const RAW_SUPPLIERS_DIRECTORY_DATA: SupplierCategory[] = [
   {
     id: 'food-beverage',
     title: 'Food & Beverage',
@@ -733,3 +739,14 @@ export const SUPPLIERS_DIRECTORY_DATA: SupplierCategory[] = [
     ]
   }
 ]
+
+export const SUPPLIERS_DIRECTORY_DATA: SupplierCategory[] = RAW_SUPPLIERS_DIRECTORY_DATA.map((cat) => ({
+  ...cat,
+  subcategories: cat.subcategories.map((sub) => ({
+    ...sub,
+    vendors: sub.vendors.map((vendor) => ({
+      ...vendor,
+      tags: resolveSupplierTags(vendor.name, sub.title, vendor.tags)
+    }))
+  }))
+}))

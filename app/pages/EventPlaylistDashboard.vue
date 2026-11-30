@@ -64,15 +64,15 @@ const editPlaylistForm = ref<PlaylistForm>(createEmptyForm())
 
 const playlistModalUi = {
   header: 'bg-lime-500 border-none',
-  title: 'text-white font-serif text-xl',
-  content: 'border-none ring-transparent w-full max-w-md',
+  title: 'text-white font-serif text-lg sm:text-xl',
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md rounded-2xl',
   overlay: 'bg-lime-900/30',
 }
 
 const playlistFormModalUi = {
   header: 'bg-lime-500 border-none',
-  title: 'text-white font-serif text-xl',
-  content: 'border-none ring-transparent w-full max-w-md sm:max-w-2xl md:max-w-3xl',
+  title: 'text-white font-serif text-lg sm:text-xl',
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-2xl md:max-w-3xl rounded-2xl max-h-[85dvh] overflow-y-auto',
   overlay: 'bg-lime-900/30',
 }
 
@@ -330,7 +330,7 @@ watch(eventId, async () => {
 </script>
 
 <template>
-  <UContainer class="space-y-6 py-8 pb-12">
+  <UContainer class="space-y-6 py-8 pb-24 md:pb-12">
     <ClientOnly>
       <Teleport to="#navbar-actions">
         <UButton
@@ -525,9 +525,9 @@ watch(eventId, async () => {
       :dismissible="!isSubmitting"
     >
       <template #body>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
           <!-- Left Column: Form Fields & Bottom Actions -->
-          <div class="flex flex-col justify-between h-full min-h-95">
+          <div class="flex flex-col justify-between h-full md:min-h-95">
             <div class="space-y-3.5">
               <UFormField label="Label" name="new-playlist-label" required>
                 <UInput
@@ -606,12 +606,12 @@ watch(eventId, async () => {
           <!-- Right Column: Live Spotify Preview or Placeholder -->
           <div class="flex flex-col space-y-1.5 h-full">
             <span class="block text-sm font-medium text-highlighted">Playlist Preview</span>
-            <div v-if="newPlaylistEmbedUrl" class="w-full overflow-hidden rounded-xl h-88.5">
+            <div v-if="newPlaylistEmbedUrl" class="w-full overflow-hidden rounded-xl h-52 md:h-88.5">
               <SpotifyPlaylistEmbed :playlist-url="newPlaylistForm.spotifyURL" compact />
             </div>
             <div
               v-else
-              class="rounded-xl border-2 border-dashed border-bread-300 bg-bread-50/60 p-6 flex flex-col items-center justify-center text-center space-y-2.5 h-88.5"
+              class="rounded-xl border-2 border-dashed border-bread-300 bg-bread-50/60 p-4 sm:p-6 flex flex-col items-center justify-center text-center space-y-2.5 h-52 md:h-88.5"
             >
               <div class="size-12 rounded-full bg-lime-100 text-lime-700 flex items-center justify-center shadow-2xs">
                 <UIcon name="i-lucide-music" class="size-6" />
@@ -637,9 +637,9 @@ watch(eventId, async () => {
       :dismissible="!isSubmitting"
     >
       <template #body>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
           <!-- Left Column: Form Fields & Bottom Actions -->
-          <div class="flex flex-col justify-between h-full min-h-95">
+          <div class="flex flex-col justify-between h-full md:min-h-95">
             <div class="space-y-3.5">
               <UFormField label="Label" name="edit-playlist-label" required>
                 <UInput
@@ -718,12 +718,12 @@ watch(eventId, async () => {
           <!-- Right Column: Live Spotify Preview or Placeholder -->
           <div class="flex flex-col space-y-1.5 h-full">
             <span class="block text-sm font-medium text-highlighted">Playlist Preview</span>
-            <div v-if="editPlaylistEmbedUrl" class="w-full overflow-hidden rounded-xl h-88.5">
+            <div v-if="editPlaylistEmbedUrl" class="w-full overflow-hidden rounded-xl h-52 md:h-88.5">
               <SpotifyPlaylistEmbed :playlist-url="editPlaylistForm.spotifyURL" compact />
             </div>
             <div
               v-else
-              class="rounded-xl border-2 border-dashed border-bread-300 bg-bread-50/60 p-6 flex flex-col items-center justify-center text-center space-y-2.5 h-88.5"
+              class="rounded-xl border-2 border-dashed border-bread-300 bg-bread-50/60 p-4 sm:p-6 flex flex-col items-center justify-center text-center space-y-2.5 h-52 md:h-88.5"
             >
               <div class="size-12 rounded-full bg-lime-100 text-lime-700 flex items-center justify-center shadow-2xs">
                 <UIcon name="i-lucide-music" class="size-6" />
@@ -739,5 +739,16 @@ watch(eventId, async () => {
         </div>
       </template>
     </UModal>
+
+    <!-- Mobile Floating Add Playlist Button -->
+    <UButton
+      icon="i-lucide-plus"
+      color="lime"
+      size="lg"
+      class="md:hidden fixed bottom-5 right-5 z-30 rounded-full size-12 p-0 justify-center shadow-lg cursor-pointer"
+      :disabled="mutationsDisabled || isSubmitting"
+      aria-label="Add playlist"
+      @click="openAddModal"
+    />
   </UContainer>
 </template>

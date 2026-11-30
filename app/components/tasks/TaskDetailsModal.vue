@@ -1,11 +1,18 @@
 <script lang="ts" setup>
-import type { TaskRecord } from '~/types/task'
+import type { TaskRecord, TaskStatus } from '~/types/task'
 import { getAssigneeLabel } from '~/utils/taskAssignee'
 import { mapTaskPriority } from '~/utils/taskPriority'
 import { formatTaskDate } from '~/utils/taskFormat'
 
 const props = defineProps<{
   task: TaskRecord | null
+  disabled?: boolean
+  updating?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'statusChange', payload: { taskId: string; status: TaskStatus }): void
+  (e: 'toggleImportant' | 'edit', task: TaskRecord): void
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -47,28 +54,69 @@ const imageUrls = computed(() => {
 })
 
 const subtasks = computed(() => props.task?.subtasks ?? [])
+
+const statusActionButtons = computed<
+  { status: TaskStatus; label: string; color: 'purple' | 'success' | 'neutral'; variant: 'soft' | 'solid' | 'outline'; icon: string }[]
+>(() => {
+  if (!props.task) {
+    return []
+  }
+  if (props.task.status === 'TODO') {
+    return [
+      { status: 'ONGOING', label: 'Mark as Ongoing', color: 'purple', variant: 'soft', icon: 'i-lucide-play' },
+      { status: 'COMPLETED', label: 'Mark as Complete', color: 'success', variant: 'soft', icon: 'i-lucide-check' },
+    ]
+  }
+  if (props.task.status === 'ONGOING') {
+    return [
+      { status: 'TODO', label: 'Revert to To Do', color: 'neutral', variant: 'outline', icon: 'i-lucide-rotate-ccw' },
+      { status: 'COMPLETED', label: 'Mark as Complete', color: 'success', variant: 'solid', icon: 'i-lucide-check' },
+    ]
+  }
+  return [
+    { status: 'ONGOING', label: 'Reopen Task', color: 'neutral', variant: 'outline', icon: 'i-lucide-rotate-ccw' },
+  ]
+})
 </script>
 
 <template>
   <UModal
     v-model:open="open"
-    :title="task?.title ?? 'Task details'"
+    title="Task information"
     :ui="{
       header: 'bg-toast-400 border-none',
-      title: 'text-white font-sans font-semibold text-xl',
-      content: 'border-none ring-transparent w-full max-w-lg',
+      title: 'text-white font-sans font-semibold text-lg sm:text-xl',
+      content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-lg rounded-2xl',
       overlay: 'bg-toast-900/30',
     }"
     :close="{ variant: 'link', class: 'rounded-full text-white' }"
   >
     <template #body>
       <div v-if="task" class="space-y-4">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wide text-muted">Description</p>
-          <p class="mt-1 whitespace-pre-wrap text-sm">{{ task.details }}</p>
+        <!-- Title Row with Edit Button on Far Right -->
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-bread-200/70">
+          <h3
+            class="font-serif text-lg font-bold text-highlighted leading-snug wrap-break-word min-w-0 flex-1"
+            :class="task.status === 'COMPLETED' ? 'line-through text-muted' : ''"
+          >
+            {{ task.title }}
+          </h3>
+          <UButton
+            icon="i-lucide-pencil"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="shrink-0 cursor-pointer"
+            :disabled="disabled"
+            aria-label="Edit task"
+            @click="emit('edit', task)"
+          >
+            Edit
+          </UButton>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
+        <!-- 2-Column Grid: Status, Priority, Assignment, Deadline -->
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-muted">Status</p>
             <div class="mt-1">
@@ -79,7 +127,7 @@ const subtasks = computed(() => props.task?.subtasks ?? [])
           </div>
           <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-muted">Priority</p>
-            <div class="mt-1 flex items-center gap-2">
+            <div class="mt-1 flex flex-wrap items-center gap-1.5">
               <UBadge :color="priorityMeta.color" variant="subtle">
                 {{ priorityMeta.label }}
               </UBadge>
@@ -99,6 +147,11 @@ const subtasks = computed(() => props.task?.subtasks ?? [])
             <p class="text-xs font-semibold uppercase tracking-wide text-muted">Deadline</p>
             <p class="mt-1 text-sm">{{ formatTaskDate(task.deadline) ?? '—' }}</p>
           </div>
+        </div>
+
+        <div v-if="task.details">
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted">Description</p>
+          <p class="mt-1 whitespace-pre-wrap text-sm">{{ task.details }}</p>
         </div>
 
         <div v-if="imageUrls.length > 0">
@@ -132,6 +185,36 @@ const subtasks = computed(() => props.task?.subtasks ?? [])
             </li>
           </ul>
         </div>
+      </div>
+    </template>
+
+    <template v-if="task" #footer>
+      <div class="flex items-center gap-2 w-full">
+        <UButton
+          icon="i-lucide-star"
+          :color="task.isImportant ? 'warning' : 'neutral'"
+          :variant="task.isImportant ? 'solid' : 'outline'"
+          size="sm"
+          class="shrink-0 cursor-pointer"
+          :title="task.isImportant ? 'Remove Important' : 'Mark as Important'"
+          :aria-label="task.isImportant ? 'Remove Important' : 'Mark as Important'"
+          :disabled="disabled"
+          @click="emit('toggleImportant', task)"
+        />
+        <UButton
+          v-for="action in statusActionButtons"
+          :key="action.status"
+          :icon="action.icon"
+          :color="action.color"
+          :variant="action.variant"
+          size="sm"
+          class="flex-1 justify-center font-semibold cursor-pointer text-xs sm:text-sm"
+          :loading="updating"
+          :disabled="disabled"
+          @click="emit('statusChange', { taskId: task._id, status: action.status })"
+        >
+          {{ action.label }}
+        </UButton>
       </div>
     </template>
   </UModal>

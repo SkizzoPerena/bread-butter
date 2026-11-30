@@ -336,7 +336,7 @@ watch(eventId, () => {
         <UPageCard
           v-for="subEvent in subEvents"
           :key="subEvent._id"
-          class="cursor-pointer bg-cyan-50/50 transition-colors hover:bg-cyan-50 dark:bg-cyan-900/10 dark:hover:bg-cyan-900/20 ring ring-inset ring-cyan-500/20"
+          class="cursor-pointer bg-cyan-50/50 transition-colors hover:bg-cyan-50 ring ring-inset ring-cyan-500/20"
           @click="navigateToSubEvent(subEvent)"
         >
           <div class="space-y-2">

@@ -1199,6 +1199,16 @@ async function toggleSeat(table: SeatingTable, seat: SeatingSeat) {
             {{ gathering?.seatSelectionLocked ? 'Locked' : 'Unlocked' }}
           </UButton>
           <UButton
+            icon="i-lucide-plus"
+            color="emerald"
+            variant="soft"
+            size="sm"
+            class="lg:hidden cursor-pointer font-semibold"
+            @click="addNewTable()"
+          >
+            Add Table
+          </UButton>
+          <UButton
             color="jam"
             variant="solid"
             size="sm"
@@ -1273,11 +1283,11 @@ async function toggleSeat(table: SeatingTable, seat: SeatingSeat) {
 
     <!-- Main Workspace Container: 2-Division Split Layout -->
     <div
-      class="grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] w-full bg-jam-50/20"
+      class="grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden min-h-[calc(100dvh-64px)] lg:h-[calc(100dvh-64px)] w-full bg-jam-50/20"
     >
       <!-- ================= LEFT DIVISION (col-span-1): Overview & Unassigned Pool (Hidden on Mobile) ================= -->
       <aside
-        class="hidden lg:flex lg:col-span-1 border-r border-bread-200/80 bg-white/80 backdrop-blur p-4 sm:p-5 flex-col justify-between overflow-y-auto lg:h-[calc(100vh-64px)] space-y-4"
+        class="hidden lg:flex lg:col-span-1 border-r border-bread-200/80 bg-white/80 backdrop-blur p-4 sm:p-5 flex-col justify-between overflow-y-auto lg:h-[calc(100dvh-64px)] space-y-4"
       >
         <div class="space-y-4">
           <!-- Sidebar Header -->
@@ -1522,7 +1532,7 @@ async function toggleSeat(table: SeatingTable, seat: SeatingSeat) {
 
       <!-- ================= RIGHT DIVISION (col-span-3): Interactive Floor & Tables ================= -->
       <main
-        class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30"
+        class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30"
       >
         <!-- Top Sticky Toolbar -->
         <header

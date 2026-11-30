@@ -90,11 +90,12 @@ export function useEventGuestsManager(options: UseEventGuestsManagerOptions) {
   const editingGuestId = ref<string | null>(null)
   const sendingGuestId = ref<string | null>(null)
   const isInvitingAll = ref(false)
+  const isSendingSelectedInvites = ref(false)
   const deletingGuestId = ref<string | null>(null)
   const isRemoveGuestModalOpen = ref(false)
   const guestToRemove = ref<GuestTableRow | null>(null)
   const isNoQuestionsWarningOpen = ref(false)
-  const pendingInviteAction = ref<'all' | string | null>(null)
+  const pendingInviteAction = ref<'all' | string | string[] | null>(null)
 
   const addGuestState = reactive<AddGuestSchema>({
     firstName: '',
@@ -595,6 +596,94 @@ export function useEventGuestsManager(options: UseEventGuestsManagerOptions) {
     await doSendGuestInvite(guestId)
   }
 
+  async function doSendSelectedInvites(guestIds: string[]) {
+    const targetIds = guestIds.filter(Boolean)
+    if (!targetIds.length) {
+      return
+    }
+    isSendingSelectedInvites.value = true
+    let sentCount = 0
+    let failedCount = 0
+
+    try {
+      for (const guestId of targetIds) {
+        try {
+          const response = await sendGuestInvite(guestId)
+          const updated = applySendInviteToGuestList(
+            guestList.value,
+            options.rsvpSummary?.value ?? null,
+            guestId,
+            response
+          )
+          guestList.value = updated.guestList
+          if (options.rsvpSummary) {
+            options.rsvpSummary.value = updated.rsvpSummary
+          }
+          if (
+            options.eventRecord.value &&
+            typeof response.remainingEmails === 'number'
+          ) {
+            options.eventRecord.value = {
+              ...options.eventRecord.value,
+              remainingEmails: response.remainingEmails,
+            }
+          }
+          if (response.success) {
+            sentCount += 1
+          } else {
+            failedCount += 1
+          }
+        } catch {
+          failedCount += 1
+        }
+      }
+
+      if (sentCount > 0 && failedCount === 0) {
+        toast.add({
+          title: 'Invitations sent',
+          description: `Sent invitation${sentCount === 1 ? '' : 's'} to ${sentCount} guest${sentCount === 1 ? '' : 's'}.`,
+        })
+      } else if (sentCount > 0) {
+        toast.add({
+          title: 'Invitations partially sent',
+          description: `Sent ${sentCount}, failed ${failedCount}.`,
+          color: 'warning',
+        })
+      } else {
+        toast.add({
+          title: 'Could not send invitations',
+          description: 'No invitations were sent for the selected guests.',
+          color: 'error',
+        })
+      }
+    } finally {
+      isSendingSelectedInvites.value = false
+    }
+  }
+
+  async function handleSendSelectedInvites(guestIds: string[]) {
+    if (!guestIds.length || isSendingSelectedInvites.value || isInvitingAll.value) {
+      return
+    }
+
+    if (mutationsDisabled.value) {
+      toast.add({
+        title: 'Event cancelled',
+        description: 'Cannot send invitations for a cancelled event.',
+        color: 'error',
+      })
+      return
+    }
+
+    if (hasNoRsvpQuestions.value) {
+      pendingInviteAction.value = guestIds
+      isNoQuestionsWarningOpen.value = true
+      return
+    }
+
+    await doSendSelectedInvites(guestIds)
+  }
+
   async function confirmInviteWithoutQuestions() {
     isNoQuestionsWarningOpen.value = false
     const action = pendingInviteAction.value
@@ -604,6 +693,8 @@ export function useEventGuestsManager(options: UseEventGuestsManagerOptions) {
     }
     if (action === 'all') {
       await doInviteAll()
+    } else if (Array.isArray(action)) {
+      await doSendSelectedInvites(action)
     } else {
       await doSendGuestInvite(action)
     }
@@ -619,6 +710,7 @@ export function useEventGuestsManager(options: UseEventGuestsManagerOptions) {
     editingGuestId,
     sendingGuestId,
     isInvitingAll,
+    isSendingSelectedInvites,
     deletingGuestId,
     isRemoveGuestModalOpen,
     guestToRemove,
@@ -648,6 +740,7 @@ export function useEventGuestsManager(options: UseEventGuestsManagerOptions) {
     handleRemoveGuest,
     handleInviteAll,
     handleSendGuestInvite,
+    handleSendSelectedInvites,
     confirmInviteWithoutQuestions,
   }
 }

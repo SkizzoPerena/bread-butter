@@ -6,7 +6,7 @@ import { reportApiError } from '~/types/auth'
 import { useEvents } from '~/composables/useEvents'
 import { useEventTasksManager } from '~/composables/useEventTasksManager'
 import { EVENT_FEATURE } from '~/utils/eventTierFeatures'
-import { groupTasksByDeadlineMonth } from '~/utils/taskDeadlineGroups'
+import { getDeadlineMonthOffset, groupTasksByDeadlineMonth } from '~/utils/taskDeadlineGroups'
 import { isParentTask } from '~/utils/taskListUpdates'
 import { mapTaskPriority, PRIORITY_FILTER_OPTIONS } from '~/utils/taskPriority'
 import type { PriorityFilterValue } from '~/utils/taskPriority'
@@ -109,6 +109,17 @@ const statusTabOptions: { key: StatusFilterTab; label: string }[] = [
 
 // Separate Important Filter (Orthogonal to status tabs and priority)
 const importantOnlyFilter = ref(false)
+
+// Mobile sort & search modal state
+type TaskSortOption = 'date' | 'priority' | 'importance'
+const activeSortOption = ref<TaskSortOption>('date')
+const isSearchModalOpen = ref(false)
+
+const TASK_SORT_OPTIONS: { label: string; value: TaskSortOption }[] = [
+  { label: 'Date', value: 'date' },
+  { label: 'Priority', value: 'priority' },
+  { label: 'Important', value: 'importance' },
+]
 
 // Important is saved on the task (separate from priority).
 function isTaskImportant(task: TaskRecord): boolean {
@@ -258,28 +269,70 @@ function clearAllFilters() {
   importantOnlyFilter.value = false
 }
 
-// Deadline month groupings ("Due this month", "Due in n months", "Overdue", etc.)
+// Deadline month groupings ("Due this month", "Due in n months", "Overdue", etc.) or sorted groups
 const deadlineGroups = computed(() => {
-  return groupTasksByDeadlineMonth(displayedTasks.value)
+  const list = displayedTasks.value
+  if (activeSortOption.value === 'date') {
+    return groupTasksByDeadlineMonth(list)
+  }
+
+  const byDeadlineAsc = (a: TaskRecord, b: TaskRecord) => {
+    const aTime = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER
+    const bTime = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER
+    return aTime - bTime
+  }
+
+  if (activeSortOption.value === 'importance') {
+    const important = list.filter((t) => isTaskImportant(t)).sort(byDeadlineAsc)
+    const standard = list.filter((t) => !isTaskImportant(t)).sort(byDeadlineAsc)
+    return [
+      { key: 'sort-important', label: 'Important', tasks: important },
+      { key: 'sort-standard', label: 'Standard', tasks: standard },
+    ].filter((g) => g.tasks.length > 0)
+  }
+
+  const high = list.filter((t) => t.priority >= 3).sort(byDeadlineAsc)
+  const medium = list.filter((t) => t.priority === 2).sort(byDeadlineAsc)
+  const low = list.filter((t) => t.priority <= 1).sort(byDeadlineAsc)
+  return [
+    { key: 'sort-high', label: 'High Priority', tasks: high },
+    { key: 'sort-medium', label: 'Medium Priority', tasks: medium },
+    { key: 'sort-low', label: 'Low Priority', tasks: low },
+  ].filter((g) => g.tasks.length > 0)
 })
 
-// Collapsible Group State
+const importantSortedTasks = computed(() => {
+  return displayedTasks.value
+    .filter((t) => isTaskImportant(t))
+    .sort((a, b) => {
+      const aTime = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER
+      const bTime = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER
+      return aTime - bTime
+    })
+})
+
+// Collapsible Group State (default closed)
 const collapsedGroups = ref<Record<string, boolean>>({})
 
 function toggleGroupCollapse(key: string) {
   collapsedGroups.value = {
     ...collapsedGroups.value,
-    [key]: !collapsedGroups.value[key],
+    [key]: !isGroupCollapsed(key),
   }
 }
 
 function isGroupCollapsed(key: string): boolean {
-  return Boolean(collapsedGroups.value[key])
+  return collapsedGroups.value[key] ?? true
 }
 
 const areAllGroupsCollapsed = computed(() => {
   if (deadlineGroups.value.length === 0) return false
-  return deadlineGroups.value.every((g) => Boolean(collapsedGroups.value[g.key]))
+  return deadlineGroups.value.every((g) => isGroupCollapsed(g.key))
+})
+
+const liveSelectedTask = computed(() => {
+  if (!selectedTask.value) return null
+  return tasks.value.find((t) => t._id === selectedTask.value?._id) ?? selectedTask.value
 })
 
 function toggleAllGroups() {
@@ -324,6 +377,16 @@ const columns = [
     },
   },
 ]
+
+function getTaskStatusBadge(status: TaskStatus) {
+  if (status === 'COMPLETED') {
+    return { label: 'Completed', color: 'success' as const }
+  }
+  if (status === 'ONGOING') {
+    return { label: 'Ongoing', color: 'purple' as const }
+  }
+  return { label: 'To Do', color: 'slate' as const }
+}
 
 // Formatting Helpers
 function formatTaskDateStr(dateStr?: string | null): string {
@@ -381,6 +444,26 @@ function isDueThisWeek(dateStr?: string | null): boolean {
   const now = Date.now()
   const diff = time - now
   return diff > 0 && diff <= 7 * 24 * 60 * 60 * 1000
+}
+
+function getTaskDueDateBadgeColor(task: TaskRecord) {
+  const offset = getDeadlineMonthOffset(task.deadline, task.status === 'COMPLETED')
+  if (offset === 'overdue') {
+    return 'error' as const
+  }
+  if (offset === 'completed') {
+    return 'success' as const
+  }
+  if (offset === 'none') {
+    return 'neutral' as const
+  }
+  if (offset <= 2) {
+    return 'error' as const
+  }
+  if (offset >= 3 && offset <= 6) {
+    return 'warning' as const
+  }
+  return 'info' as const
 }
 
 function getGroupIcon(key: string): string {
@@ -523,24 +606,37 @@ watch(eventId, () => {
 
 <template>
   <div
-    class="tasks-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30">
+    class="tasks-page-root w-full h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 overflow-hidden bg-bread-50/30">
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
       <Teleport to="#navbar-actions">
-        <UButton icon="i-lucide-plus" color="red" size="sm" :disabled="isEventCancelled" @click="openCreateModal">
-          Add Task
-        </UButton>
+        <div class="flex items-center gap-2">
+          <UButton icon="i-lucide-users" color="neutral" variant="outline" size="sm"
+            class="lg:hidden cursor-pointer"
+            :disabled="mutationsDisabled || (!eventId && !isUiOnlyMode)" @click="openManageAssigneesModal">
+            Manage Assignees
+          </UButton>
+          <UButton icon="i-lucide-plus" color="red" size="sm" :disabled="isEventCancelled" @click="openCreateModal">
+            Add Task
+          </UButton>
+        </div>
       </Teleport>
       <Teleport to="#navbar-mobile-actions">
-        <UButton icon="i-lucide-plus" color="red" size="sm" block :disabled="isEventCancelled" @click="openCreateModal">
-          Add Task
-        </UButton>
+        <div class="space-y-2 w-full">
+          <UButton icon="i-lucide-users" color="neutral" variant="outline" size="sm" block
+            :disabled="mutationsDisabled || (!eventId && !isUiOnlyMode)" @click="openManageAssigneesModal">
+            Manage Assignees
+          </UButton>
+          <UButton icon="i-lucide-plus" color="red" size="sm" block :disabled="isEventCancelled" @click="openCreateModal">
+            Add Task
+          </UButton>
+        </div>
       </Teleport>
     </ClientOnly>
 
     <!-- ================= LEFT DIVISION (col-span-1): Event Details & General Info ================= -->
     <aside
-      class="col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
+      class="hidden lg:flex col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6">
       <div class="space-y-6">
         <!-- 1. Event Details -->
         <div class="space-y-2">
@@ -745,10 +841,69 @@ watch(eventId, () => {
 
     <!-- ================= RIGHT DIVISION (col-span-3): Scrollable Tasks View ================= -->
     <main
-      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30">
-      <!-- Top Sticky Toolbar -->
+      class="col-span-1 lg:col-span-3 w-full h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30">
+      <!-- Mobile Top Toolbar (< md) -->
       <header
-        class="bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
+        class="md:hidden bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <USelect
+            v-model="activeSortOption"
+            :items="TASK_SORT_OPTIONS"
+            value-key="value"
+            label-key="label"
+            icon="i-lucide-arrow-up-down"
+            size="sm"
+            class="w-26 sm:w-30 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-red-500 text-white ring-0 hover:bg-red-600',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+          <USelect
+            v-model="activeStatusTab"
+            :items="statusTabOptions"
+            value-key="key"
+            label-key="label"
+            icon="i-lucide-list-filter"
+            size="sm"
+            class="w-24 sm:w-28 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-red-500 text-white ring-0 hover:bg-red-600',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <UButton
+            :icon="areAllGroupsCollapsed ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            :title="areAllGroupsCollapsed ? 'Expand All' : 'Collapse All'"
+            :aria-label="areAllGroupsCollapsed ? 'Expand All' : 'Collapse All'"
+            :disabled="activeSortOption === 'importance'"
+            @click="toggleAllGroups"
+          />
+          <UButton
+            icon="i-lucide-search"
+            :color="searchQuery.trim() ? 'red' : 'neutral'"
+            :variant="searchQuery.trim() ? 'soft' : 'outline'"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            aria-label="Search tasks"
+            @click="isSearchModalOpen = true"
+          />
+        </div>
+      </header>
+
+      <!-- Tablet & Desktop Top Sticky Toolbar (md+) -->
+      <header
+        class="hidden md:flex bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex-wrap items-center justify-between gap-3 shrink-0 z-10">
         <!-- Search and Filters -->
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <UInput v-model="searchQuery" icon="i-lucide-search" type="search"
@@ -811,7 +966,7 @@ watch(eventId, () => {
       </header>
 
       <!-- Scrollable Tasks Body -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-0">
+      <div class="flex-1 overflow-y-auto p-4 pb-20 sm:p-6 md:pb-6 space-y-5 min-h-0">
         <!-- Event Cancelled Warning -->
         <UAlert v-if="mutationsDisabled" color="warning" variant="subtle" title="Event cancelled"
           description="Tasks cannot be edited or added while this event is cancelled." class="mb-2" />
@@ -823,16 +978,18 @@ watch(eventId, () => {
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="deadlineGroups.length === 0"
+        <div v-else-if="activeSortOption === 'importance' ? importantSortedTasks.length === 0 : deadlineGroups.length === 0"
           class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-bread-300 bg-white/70 px-6 py-16 text-center shadow-xs">
           <div class="size-12 rounded-full bg-red-50 flex items-center justify-center text-red-500 mb-3">
             <UIcon name="i-lucide-list-todo" class="size-6" />
           </div>
           <h3 class="text-base font-semibold text-highlighted">No tasks found</h3>
           <p class="text-xs text-muted max-w-sm mt-1">
-            {{ hasActiveFilters ?
-              'No tasks matched your current search or filter criteria. Try clearing filters.'
-              : 'Add your first task to start planning your event milestones.' }}
+            {{ activeSortOption === 'importance'
+              ? 'No important tasks match your current filters.'
+              : hasActiveFilters
+                ? 'No tasks matched your current search or filter criteria. Try clearing filters.'
+                : 'Add your first task to start planning your event milestones.' }}
           </p>
           <div class="flex items-center gap-2 mt-4">
             <UButton v-if="hasActiveFilters" color="neutral" variant="outline" size="sm" @click="clearAllFilters">
@@ -841,6 +998,69 @@ watch(eventId, () => {
             <UButton icon="i-lucide-plus" color="red" size="sm" :disabled="isEventCancelled" @click="openCreateModal">
               Add Task
             </UButton>
+          </div>
+        </div>
+
+        <!-- Flat Important Tasks List (No Accordions, Earliest Due Date to Latest) -->
+        <div v-else-if="activeSortOption === 'importance'" class="space-y-2.5">
+          <div
+            v-for="task in importantSortedTasks"
+            :key="task._id"
+            class="rounded-xl border border-bread-200/90 bg-white p-3.5 shadow-2xs flex items-start justify-between gap-2.5 cursor-pointer hover:bg-toast-50/40 transition-colors"
+            @click="openDetailsModal(task)"
+          >
+            <div class="min-w-0 flex-1 space-y-2">
+              <div class="flex items-start gap-1.5 min-w-0">
+                <svg
+                  class="size-3.5 text-yellow-400 fill-yellow-400 shrink-0 mt-0.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  title="Important task"
+                >
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                  />
+                </svg>
+                <h4
+                  class="font-sans font-semibold text-sm text-highlighted leading-snug wrap-break-word min-w-0"
+                  :class="task.status === 'COMPLETED' ? 'line-through text-muted' : ''"
+                >
+                  {{ task.title }}
+                </h4>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <UBadge :color="mapTaskPriority(task.priority).color" variant="subtle" size="xs" class="font-medium">
+                  <span class="size-1.5 rounded-full mr-1 shrink-0" :class="getPriorityDotClass(task.priority)" />
+                  {{ mapTaskPriority(task.priority).label }}
+                </UBadge>
+
+                <UBadge
+                  :color="getTaskDueDateBadgeColor(task)"
+                  variant="subtle"
+                  size="xs"
+                  icon="i-lucide-calendar"
+                  class="font-medium"
+                >
+                  {{ formatTaskDateStr(task.deadline) }}
+                </UBadge>
+
+                <UBadge :color="getTaskStatusBadge(task.status).color" variant="subtle" size="xs" class="font-medium">
+                  {{ getTaskStatusBadge(task.status).label }}
+                </UBadge>
+              </div>
+            </div>
+
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-info"
+              class="cursor-pointer text-muted hover:text-highlighted shrink-0 -mr-1 -mt-0.5"
+              title="More details"
+              aria-label="More details"
+              @click.stop="openDetailsModal(task)"
+            />
           </div>
         </div>
 
@@ -873,9 +1093,78 @@ watch(eventId, () => {
               </div>
             </div>
 
-            <!-- Group Content: Nuxt UI UTable -->
-            <div v-show="!isGroupCollapsed(group.key)" class="overflow-x-auto bg-white">
-              <UTable :data="group.tasks" :columns="columns" class="w-full font-sans" :ui="{
+            <!-- Group Content: Mobile Cards (< md) + Desktop UTable (md+) -->
+            <div v-show="!isGroupCollapsed(group.key)" class="bg-white">
+              <!-- Mobile Card List (< md) -->
+              <div class="md:hidden p-3 space-y-2.5 bg-bread-50/30">
+                <div
+                  v-for="task in group.tasks"
+                  :key="task._id"
+                  class="rounded-xl border border-bread-200/90 bg-white p-3.5 shadow-2xs flex items-start justify-between gap-2.5 cursor-pointer hover:bg-toast-50/40 transition-colors"
+                  @click="openDetailsModal(task)"
+                >
+                  <div class="min-w-0 flex-1 space-y-2">
+                    <div class="flex items-start gap-1.5 min-w-0">
+                      <svg
+                        v-if="isTaskImportant(task)"
+                        class="size-3.5 text-yellow-400 fill-yellow-400 shrink-0 mt-0.5"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        title="Important task"
+                      >
+                        <polygon
+                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                        />
+                      </svg>
+                      <h4
+                        class="font-sans font-semibold text-sm text-highlighted leading-snug wrap-break-word min-w-0"
+                        :class="task.status === 'COMPLETED' ? 'line-through text-muted' : ''"
+                      >
+                        {{ task.title }}
+                      </h4>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <!-- Urgency / Priority Badge -->
+                      <UBadge :color="mapTaskPriority(task.priority).color" variant="subtle" size="xs" class="font-medium">
+                        <span class="size-1.5 rounded-full mr-1 shrink-0" :class="getPriorityDotClass(task.priority)" />
+                        {{ mapTaskPriority(task.priority).label }}
+                      </UBadge>
+
+                      <!-- Due Date Badge -->
+                      <UBadge
+                        :color="getTaskDueDateBadgeColor(task)"
+                        variant="subtle"
+                        size="xs"
+                        icon="i-lucide-calendar"
+                        class="font-medium"
+                      >
+                        {{ formatTaskDateStr(task.deadline) }}
+                      </UBadge>
+
+                      <!-- Task Status Badge -->
+                      <UBadge :color="getTaskStatusBadge(task.status).color" variant="subtle" size="xs" class="font-medium">
+                        {{ getTaskStatusBadge(task.status).label }}
+                      </UBadge>
+                    </div>
+                  </div>
+
+                  <UButton
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    icon="i-lucide-info"
+                    class="cursor-pointer text-muted hover:text-highlighted shrink-0 -mr-1 -mt-0.5"
+                    title="More details"
+                    aria-label="More details"
+                    @click.stop="openDetailsModal(task)"
+                  />
+                </div>
+              </div>
+
+              <!-- Desktop UTable (md+) -->
+              <div class="hidden md:block overflow-x-auto bg-white">
+                <UTable :data="group.tasks" :columns="columns" class="w-full font-sans" :ui="{
                 base: 'w-full table-auto font-sans',
                 thead: 'border-b border-bread-200/60 bg-bread-50/40 font-sans',
                 th: 'text-[11px] font-semibold uppercase tracking-wider text-muted py-2.5 px-3 sm:px-4 font-sans',
@@ -912,7 +1201,7 @@ watch(eventId, () => {
 
                     <div class="font-sans flex items-center gap-2.5 text-[11px] text-muted mt-0.5 truncate max-w-full">
                       <!-- Priority Badge with Quick Dropdown Menu -->
-                      <UDropdownMenu :items="getPriorityDropdownItems(row.original)" :disabled="mutationsDisabled"
+                      <UDropdownMenu :items="getPriorityDropdownItems(row.original)" :modal="false" :disabled="mutationsDisabled"
                         :content="{ align: 'start' }">
                         <button type="button"
                           class="inline-flex items-center cursor-pointer transition-transform hover:scale-105 shrink-0"
@@ -1103,8 +1392,8 @@ watch(eventId, () => {
                       <UIcon v-else name="i-lucide-star" class="size-3.5 transition-transform text-toast-400" />
                     </button>
 
-                    <!-- Three-dot dropdown menu (rightmost side) -->
-                    <UDropdownMenu :items="getTaskActionMenuItems(row.original)" :content="{ align: 'end' }"
+                    <!-- Three-dot dropdown menu -->
+                    <UDropdownMenu :items="getTaskActionMenuItems(row.original)" :modal="false" :content="{ align: 'end' }"
                       :disabled="mutationsDisabled">
                       <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-more-vertical"
                         class="cursor-pointer text-muted hover:text-highlighted shrink-0" title="Task actions"
@@ -1112,15 +1401,35 @@ watch(eventId, () => {
                     </UDropdownMenu>
                   </div>
                 </template>
-              </UTable>
+                </UTable>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </main>
 
-    <!-- Task Details Modal (Opens when row is clicked) -->
-    <TaskDetailsModal v-model:open="isDetailsOpen" :task="selectedTask" />
+    <!-- Mobile Floating Add Task Button -->
+    <UButton
+      icon="i-lucide-plus"
+      color="red"
+      size="lg"
+      class="md:hidden fixed bottom-5 right-5 z-30 rounded-full size-12 p-0 justify-center shadow-lg cursor-pointer"
+      :disabled="isEventCancelled"
+      aria-label="Add new task"
+      @click="openCreateModal"
+    />
+
+    <!-- Task Details Modal (Opens when row or info button is clicked) -->
+    <TaskDetailsModal
+      v-model:open="isDetailsOpen"
+      :task="liveSelectedTask"
+      :disabled="mutationsDisabled"
+      :updating="updatingTaskId === liveSelectedTask?._id"
+      @status-change="handleStatusChange"
+      @toggle-important="toggleTaskImportant"
+      @edit="(task) => { isDetailsOpen = false; openEditModal(task) }"
+    />
 
     <!-- Task Create & Edit Modal -->
     <TaskFormModal v-model:open="isFormOpen" :event-id="eventId" :event-record="eventRecord" :task="editingTask"
@@ -1158,6 +1467,48 @@ watch(eventId, () => {
             Delete
           </UButton>
         </div>
+      </template>
+    </UModal>
+
+    <!-- Mobile Search Modal -->
+    <UModal v-model:open="isSearchModalOpen" title="Search Tasks" :ui="{
+      content: 'w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden',
+      header: 'border-b border-bread-200/60 p-4 bg-bread-50/50',
+      body: 'p-4 space-y-3 font-sans',
+      footer: 'px-4 pb-4 pt-0 flex justify-end gap-2 font-sans',
+    }">
+      <template #body>
+        <UInput
+          v-model="searchQuery"
+          icon="i-lucide-search"
+          type="search"
+          placeholder="Search tasks by name or details..."
+          autofocus
+          class="w-full"
+        />
+        <p class="text-xs text-muted">
+          {{ displayedTasks.length }} matching task{{ displayedTasks.length === 1 ? '' : 's' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          v-if="searchQuery.trim()"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="cursor-pointer"
+          @click="searchQuery = ''"
+        >
+          Clear
+        </UButton>
+        <UButton
+          color="red"
+          size="sm"
+          class="cursor-pointer"
+          @click="isSearchModalOpen = false"
+        >
+          Done
+        </UButton>
       </template>
     </UModal>
   </div>

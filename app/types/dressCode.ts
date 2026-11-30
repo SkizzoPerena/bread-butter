@@ -10,6 +10,7 @@ export type AttireFormality =
   | 'Philippine Formal (Barong & Filipiniana)'
   | 'Casual / Smart Casual'
   | 'Custom'
+  | (string & {})
 
 export interface UploadedDressCodeImage {
   id: string
