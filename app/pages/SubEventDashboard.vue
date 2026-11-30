@@ -597,13 +597,13 @@ watch([eventId, subEventId], () => {
           </UButton>
         </div>
 
-        <UPageCard class="bg-cyan-50 dark:bg-cyan-900/20 ring ring-inset ring-cyan-500/25">
+        <UPageCard class="bg-cyan-50 ring ring-inset ring-cyan-500/25">
           <div class="grid gap-6 sm:grid-cols-2 sm:items-center">
             <div class="space-y-1">
-              <p class="text-sm font-medium text-cyan-600/70 dark:text-cyan-400/70">
+              <p class="text-sm font-medium text-cyan-600/70">
                 RSVPs Sent
               </p>
-              <p class="text-3xl font-bold text-cyan-600 dark:text-cyan-400">
+              <p class="text-3xl font-bold text-cyan-600">
                 {{ rsvpSummary?.totalSent?.toLocaleString() ?? 0 }}
               </p>
             </div>

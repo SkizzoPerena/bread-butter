@@ -48,16 +48,16 @@ const hiddenInboxSnippet = computed(() => {
 <template>
   <div class="space-y-4">
     <!-- Email Client Window Mockup -->
-    <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xl overflow-hidden transition-all duration-300">
+    <div class="rounded-2xl border border-stone-200 bg-white shadow-xl overflow-hidden transition-all duration-300">
       
       <!-- Window Chrome / Title Bar -->
-      <div class="flex items-center justify-between px-4 py-3 bg-stone-100 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700/60 select-none">
+      <div class="flex items-center justify-between px-4 py-3 bg-stone-100 border-b border-stone-200 select-none">
         <!-- Window Traffic Lights -->
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-red-400/90 inline-block"></span>
           <span class="w-3 h-3 rounded-full bg-amber-400/90 inline-block"></span>
           <span class="w-3 h-3 rounded-full bg-emerald-400/90 inline-block"></span>
-          <span class="ml-2 text-xs font-semibold text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+          <span class="ml-2 text-xs font-semibold text-stone-600 flex items-center gap-1.5">
             <UIcon name="i-lucide-mail" class="w-3.5 h-3.5 text-stone-500" />
             Email Client Preview
           </span>
@@ -65,27 +65,27 @@ const hiddenInboxSnippet = computed(() => {
       </div>
 
       <!-- Email Header Fields (From / To / Subject / Inbox Snippet / RSVP Target) -->
-      <div class="p-4 sm:px-6 bg-stone-50/70 dark:bg-stone-900/50 border-b border-stone-200/80 dark:border-stone-800 space-y-2 text-xs select-none">
+      <div class="p-4 sm:px-6 bg-stone-50/70 border-b border-stone-200/80 space-y-2 text-xs select-none">
         <div class="flex items-start gap-2">
           <span class="font-semibold text-stone-400 w-24 shrink-0">From:</span>
-          <span class="font-medium text-stone-800 dark:text-stone-200 truncate">{{ fromAddress }}</span>
+          <span class="font-medium text-stone-800 truncate">{{ fromAddress }}</span>
         </div>
         <div class="flex items-start gap-2">
           <span class="font-semibold text-stone-400 w-24 shrink-0">To:</span>
-          <span class="font-medium text-stone-800 dark:text-stone-200">{{ toAddress }}</span>
+          <span class="font-medium text-stone-800">{{ toAddress }}</span>
         </div>
         <div class="flex items-start gap-2">
           <span class="font-semibold text-stone-400 w-24 shrink-0">Subject:</span>
-          <span class="font-semibold text-stone-900 dark:text-stone-100">{{ emailSubject }}</span>
+          <span class="font-semibold text-stone-900">{{ emailSubject }}</span>
         </div>
         <!-- Inbox Snippet (Hidden preheader text) -->
-        <div class="flex items-start gap-2 pt-1 border-t border-stone-200/60 dark:border-stone-800/60">
+        <div class="flex items-start gap-2 pt-1 border-t border-stone-200/60">
           <div class="flex items-center gap-1 font-semibold text-stone-400 w-24 shrink-0">
             <UIcon name="i-lucide-eye-off" class="w-3.5 h-3.5 text-violet-500" />
             <span>Inbox Snippet:</span>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="text-stone-700 dark:text-stone-200 italic text-[11px] leading-relaxed line-clamp-2">
+            <p class="text-stone-700 italic text-[11px] leading-relaxed line-clamp-2">
               "{{ hiddenInboxSnippet }}"
             </p>
             <span class="text-[10px] text-stone-400 block mt-0.5">
@@ -93,13 +93,13 @@ const hiddenInboxSnippet = computed(() => {
             </span>
           </div>
         </div>
-        <div class="flex items-start gap-2 pt-1 border-t border-stone-200/60 dark:border-stone-800/60">
+        <div class="flex items-start gap-2 pt-1 border-t border-stone-200/60">
           <span class="font-semibold text-stone-400 w-24 shrink-0">RSVP Target:</span>
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
             <span
               v-if="resolvedAbsoluteUrl && resolvedAbsoluteUrl !== '#'"
-              class="font-mono text-[11px] text-stone-700 dark:text-stone-300 truncate"
+              class="font-mono text-[11px] text-stone-700 truncate"
             >
               {{ resolvedAbsoluteUrl }}
             </span>
@@ -294,7 +294,7 @@ const hiddenInboxSnippet = computed(() => {
       </div>
 
       <!-- Resend Compatibility Note Banner -->
-      <div class="px-5 py-3 bg-stone-100 dark:bg-stone-800/80 border-t border-stone-200 dark:border-stone-700/60 flex items-center justify-between text-xs text-stone-600 dark:text-stone-300">
+      <div class="px-5 py-3 bg-stone-100 border-t border-stone-200 flex items-center justify-between text-xs text-stone-600">
         <div class="flex items-center gap-2">
           <UIcon name="i-lucide-check-circle" class="w-4 h-4 text-emerald-500 shrink-0" />
           <span><strong>Resend Ready:</strong> Pure PNG invitation with exact custom fonts &amp; hidden inbox preview text.</span>

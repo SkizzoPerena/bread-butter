@@ -956,7 +956,7 @@ interface PriorityDashboardTask {
 function getTaskDashboardTheme(_category?: string, priority?: 'urgent' | 'important') {
   return {
     bg: 'bg-toast-500/20',
-    text: 'text-toast-700 dark:text-toast-400',
+    text: 'text-toast-700',
     border: 'border-toast-500/40',
     dot: priority === 'important' ? 'bg-amber-500' : 'bg-red-500',
     icon: 'i-lucide-check-circle',
@@ -964,7 +964,7 @@ function getTaskDashboardTheme(_category?: string, priority?: 'urgent' | 'import
     cardHoverBg: 'hover:bg-toast-500/18',
     cardBorder: 'border-toast-500/30',
     cardHoverBorder: 'hover:border-toast-500/50',
-    hoverText: 'group-hover:text-toast-900 dark:group-hover:text-toast-200',
+    hoverText: 'group-hover:text-toast-900',
   }
 }
 
@@ -1164,7 +1164,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="event-dashboard-root h-[calc(100vh-64px)] flex flex-col w-full bg-bread-400 overflow-y-auto lg:overflow-hidden">
+  <div
+    class="event-dashboard-root h-[calc(100dvh-64px)] flex flex-col w-full bg-bread-400 overflow-y-auto lg:overflow-hidden">
     <!-- Navbar Actions Teleport -->
     <ClientOnly>
       <Teleport to="#event-navbar-actions">
@@ -1185,18 +1186,34 @@ onBeforeUnmount(() => {
           </UBadge>
         </div>
       </Teleport>
+      <Teleport to="#event-mobile-navbar-actions">
+        <div class="flex items-center gap-2 flex-wrap">
+          <UBadge color="warning" variant="solid" size="md" class="text-black rounded-full shadow-sm font-medium">
+            {{ priceTierLabel }}
+          </UBadge>
+          <UButton v-if="isUpgradePending" icon="i-lucide-clock" color="warning" variant="soft" size="sm"
+            class="font-semibold" disabled>
+            Upgrade pending
+          </UButton>
+          <UButton v-else-if="isButterTier" icon="i-lucide-sparkles" color="warning" variant="soft" size="sm"
+            class="font-semibold text-black" @click="openUpgradeModal">
+            Upgrade
+          </UButton>
+        </div>
+      </Teleport>
     </ClientOnly>
 
     <!-- ================= MOBILE SUB-NAV (< md / < 768px): Inherited from UserEventDashboard.vue ================= -->
     <div class="md:hidden px-4 pt-3 pb-1 flex items-center justify-between shrink-0 bg-bread-400">
-      <div class="flex items-center gap-1.5 p-1 bg-white/70 backdrop-blur-xs rounded-xl w-full max-w-xs mx-auto border border-bread-300/40 shadow-xs">
+      <div
+        class="flex items-center gap-1.5 p-1 bg-white/70 backdrop-blur-xs rounded-xl w-full max-w-xs mx-auto border border-bread-300/40 shadow-xs">
         <button type="button"
           class="flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all text-center cursor-pointer relative"
           :class="activeMobileTab === 'launcher' ? 'bg-toast-500 text-white shadow-xs' : 'text-toast-800 hover:text-toast-950'"
           @click="activeMobileTab = 'launcher'">
           Quick Launch
           <span v-if="currentFlowStepAction"
-            class="inline-flex size-2 rounded-full bg-rose-500 ml-1.5 align-middle animate-pulse" />
+            class="inline-flex size-2 rounded-full bg-amber-500 ml-1.5 align-middle animate-pulse" />
         </button>
         <button type="button"
           class="flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all text-center cursor-pointer"
@@ -1212,7 +1229,8 @@ onBeforeUnmount(() => {
       class="md:hidden white-bread-container h-full flex flex-col flex-1 overflow-hidden m-3 mt-1.5 shadow-sm"
       style="border-radius: 1.25rem;">
       <div class="flex flex-1 items-center justify-center min-h-0 py-4 px-3 w-full">
-        <div class="grid grid-cols-3 gap-x-5 sm:gap-x-6 gap-y-6 sm:gap-y-7 max-w-65 sm:max-w-72.5 mx-auto w-full items-center justify-items-center">
+        <div
+          class="grid grid-cols-3 gap-x-5 sm:gap-x-6 gap-y-6 sm:gap-y-7 max-w-65 sm:max-w-72.5 mx-auto w-full items-center justify-items-center">
           <div v-for="item in QUICK_NAV_ITEMS" :key="item.label" role="button" :tabindex="0"
             class="group flex flex-col items-center justify-center mx-auto w-full p-0.5 rounded-xl focus-visible:outline-none text-center cursor-pointer select-none"
             @click="onQuickNavItemClick(item)">
@@ -1224,7 +1242,7 @@ onBeforeUnmount(() => {
                   isDashboardItemBlocked(item)
                     ? 'opacity-70 group-hover:opacity-100 group-hover:scale-105'
                     : ['group-hover:scale-105 group-active:scale-95'],
-                  currentFlowStepAction === item.action ? 'ring-2 ring-rose-500 ring-offset-2' : '',
+                  currentFlowStepAction === item.action ? 'ring-2 ring-amber-500 ring-offset-2' : '',
                 ]">
                 <UIcon :name="item.icon" class="size-5 sm:size-6 text-white shrink-0" />
               </div>
@@ -1232,7 +1250,8 @@ onBeforeUnmount(() => {
               <div v-if="currentFlowStepAction === item.action"
                 class="absolute -top-1 -right-1 z-20 flex items-center justify-center pointer-events-none"
                 :title="`Current Step: ${item.label}`">
-                <span class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-rose-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
+                <span
+                  class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-amber-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
                   !
                 </span>
               </div>
@@ -1242,8 +1261,7 @@ onBeforeUnmount(() => {
                 <UIcon name="i-lucide-lock" class="size-2 block" />
               </div>
             </div>
-            <div
-              class="font-medium mt-1 text-center text-[11px] sm:text-xs leading-tight max-w-20 truncate">
+            <div class="font-medium mt-1 text-center text-[11px] sm:text-xs leading-tight max-w-20 truncate">
               {{ item.label }}
             </div>
           </div>
@@ -1252,45 +1270,35 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Main UPageGrid Layout: 3:1 column split (Always on desktop/tablet, or on mobile when Overview is selected) -->
-    <UPageGrid
-      class="grid-cols-1 lg:grid-cols-4 gap-0 w-full flex-1 lg:h-full lg:overflow-hidden items-stretch"
+    <UPageGrid class="grid-cols-1 lg:grid-cols-4 gap-0 w-full flex-1 lg:h-full lg:overflow-hidden items-stretch"
       :class="activeMobileTab === 'launcher' ? 'hidden md:grid' : 'grid'">
       <!-- ================= LEFT DIVISION: col-span-3 (Workspace) ================= -->
       <section
         class="relative lg:col-span-3 p-3 sm:p-3.5 lg:p-4 flex flex-col gap-3.5 sm:gap-4 bg-toast-50/20 h-auto min-h-full lg:min-h-0 lg:h-full overflow-y-auto lg:overflow-hidden justify-start lg:justify-between"
         :class="isWorkspaceFlowLocked ? 'overflow-hidden' : ''">
         <!-- Flow Onboarding Workspace Overlay -->
-        <div
-          v-if="isWorkspaceFlowLocked"
-          class="absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-        >
+        <div v-if="isWorkspaceFlowLocked"
+          class="absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           <div
-            class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-toast-200/90 p-5 sm:p-6 flex flex-col items-center text-center my-auto shrink-0 pointer-events-auto"
-          >
+            class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-toast-200/90 p-5 sm:p-6 flex flex-col items-center text-center my-auto shrink-0 pointer-events-auto">
             <!-- 4-Step Progress Indicator (Nuxt UI native UStepper) -->
             <div class="w-full mb-5 px-1">
-              <UStepper
-                :items="flowStepperItems"
-                :model-value="currentFlowStepIndex"
-                color="primary"
-                size="xs"
-                class="w-full select-none pointer-events-none"
-                :ui="{
+              <UStepper :items="flowStepperItems" :model-value="currentFlowStepIndex" color="primary" size="xs"
+                class="w-full select-none pointer-events-none" :ui="{
                   title: 'text-[10.5px] sm:text-xs font-medium group-data-[state=active]:font-bold text-toast-900 group-data-[state=active]:text-toast-950 group-data-[state=completed]:text-toast-700'
-                }"
-              />
+                }" />
             </div>
 
             <!-- Active Step Icon Badge -->
             <div class="relative mb-3">
               <div
                 class="size-14 sm:size-16 rounded-2xl border flex items-center justify-center shadow-inner transition-colors"
-                :class="[flowStepDetails.iconBgClass, flowStepDetails.iconTextClass]"
-              >
+                :class="[flowStepDetails.iconBgClass, flowStepDetails.iconTextClass]">
                 <UIcon :name="flowStepDetails.icon" class="size-7 sm:size-8" />
               </div>
               <span class="absolute -top-1.5 -right-1.5 flex size-4">
-                <span class="inline-flex items-center justify-center size-4 rounded-full bg-rose-500 text-white text-[9px] font-bold shadow-xs">!</span>
+                <span
+                  class="inline-flex items-center justify-center size-4 rounded-full bg-amber-500 text-white text-[9px] font-bold shadow-xs">!</span>
               </span>
             </div>
 
@@ -1303,13 +1311,9 @@ onBeforeUnmount(() => {
             </p>
 
             <!-- Action Button -->
-            <UButton
-              color="primary"
-              size="lg"
+            <UButton color="primary" size="lg"
               class="w-full sm:w-auto px-6 py-2.5 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer bg-toast-600 hover:bg-toast-700 active:bg-toast-800 text-white rounded-xl"
-              trailing-icon="i-lucide-arrow-right"
-              @click="navigateToCurrentFlowStep"
-            >
+              trailing-icon="i-lucide-arrow-right" @click="navigateToCurrentFlowStep">
               {{ flowStepDetails.buttonLabel }}
             </UButton>
           </div>
@@ -1342,7 +1346,8 @@ onBeforeUnmount(() => {
               <div class="top-metric-value font-bold font-serif text-highlighted tracking-tight truncate">
                 {{ confirmedGuestsCount }}
               </div>
-              <div class="top-metric-subtext text-muted truncate" :title="`${totalInvitedCount} Invited · ${rsvpResponseRate}% RSVP`">
+              <div class="top-metric-subtext text-muted truncate"
+                :title="`${totalInvitedCount} Invited · ${rsvpResponseRate}% RSVP`">
                 {{ totalInvitedCount }} Invited · {{ rsvpResponseRate }}% RSVP
               </div>
             </div>
@@ -1369,21 +1374,23 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 2. Main Workspace Split: Left = Priority Tasks & Tasks by Status stacked, Right = Financial Snapshot & Planning Health stacked -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 lg:flex-1 w-full items-stretch min-h-fit lg:min-h-0">
+        <div
+          class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 lg:flex-1 w-full items-stretch min-h-fit lg:min-h-0">
           <!-- Left Column: Stacked Containers (Top: Priority Tasks, Bottom: Tasks by Status / Pie Chart) -->
           <div class="flex flex-col gap-3.5 sm:gap-4 h-auto lg:h-full w-full min-h-fit lg:min-h-0">
             <!-- Top Container: Priority Tasks (Urgent & Important) -->
             <div
               class="white-bread-container p-3 sm:p-3.5 lg:p-4 dash-container-priority-tasks shadow-sm flex flex-col justify-between shrink-0 w-full min-h-fit lg:min-h-0">
-              <div class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
+              <div
+                class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Priority Tasks</h3>
+                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Priority
+                    Tasks</h3>
                   <button type="button"
                     class="inline-flex items-center justify-center text-toast-400 hover:text-toast-600 hover:bg-toast-100/70 rounded-full p-0.5 transition-colors cursor-help focus:outline-none shrink-0"
                     aria-label="Priority Tasks information"
                     @mouseenter="onContainerHelpMouseEnter($event, 'priority-tasks')"
-                    @mousemove="onContainerHelpMouseMove($event)"
-                    @mouseleave="onContainerHelpMouseLeave">
+                    @mousemove="onContainerHelpMouseMove($event)" @mouseleave="onContainerHelpMouseLeave">
                     <UIcon name="i-lucide-help-circle" class="size-3.5 sm:size-4" />
                   </button>
                 </div>
@@ -1399,11 +1406,13 @@ onBeforeUnmount(() => {
                 <!-- Column 1: Urgent Tasks -->
                 <div class="flex flex-col gap-1 sm:gap-1.5 min-h-0 flex-1">
                   <div class="flex items-center justify-between px-0.5 shrink-0">
-                    <div class="task-column-header-title font-sans flex items-center gap-1.5 font-bold text-red-600 tracking-wide uppercase">
+                    <div
+                      class="task-column-header-title font-sans flex items-center gap-1.5 font-bold text-red-600 tracking-wide uppercase">
                       <span class="size-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
                       <span>URGENT</span>
                     </div>
-                    <span class="task-column-header-count text-muted font-medium">{{ urgentTasks.length }} task{{ urgentTasks.length === 1 ? '' : 's' }}</span>
+                    <span class="task-column-header-count text-muted font-medium">{{ urgentTasks.length }} task{{
+                      urgentTasks.length === 1 ? '' : 's' }}</span>
                   </div>
                   <div ref="priorityTasksListRef" class="flex flex-col gap-1 sm:gap-1.5 flex-1 min-h-0 overflow-hidden">
                     <template v-if="displayedUrgentTasks.length > 0">
@@ -1438,7 +1447,8 @@ onBeforeUnmount(() => {
                     </template>
                     <div v-else class="flex-1 flex flex-col items-center justify-center py-6 text-center px-2">
                       <p class="text-xs text-muted font-medium">No tasks</p>
-                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks that are due within 2 weeks will be listed here</p>
+                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks that are due within 2 weeks will
+                        be listed here</p>
                     </div>
                   </div>
                 </div>
@@ -1446,11 +1456,13 @@ onBeforeUnmount(() => {
                 <!-- Column 2: Important Tasks -->
                 <div class="flex flex-col gap-1 sm:gap-1.5 min-h-0 flex-1">
                   <div class="flex items-center justify-between px-0.5 shrink-0">
-                    <div class="task-column-header-title font-sans flex items-center gap-1.5 font-bold text-amber-600 tracking-wide uppercase">
+                    <div
+                      class="task-column-header-title font-sans flex items-center gap-1.5 font-bold text-amber-600 tracking-wide uppercase">
                       <span class="size-1.5 rounded-full bg-amber-500 shrink-0" />
                       <span>IMPORTANT</span>
                     </div>
-                    <span class="task-column-header-count text-muted font-medium">{{ importantTasks.length }} task{{ importantTasks.length === 1 ? '' : 's' }}</span>
+                    <span class="task-column-header-count text-muted font-medium">{{ importantTasks.length }} task{{
+                      importantTasks.length === 1 ? '' : 's' }}</span>
                   </div>
                   <div class="flex flex-col gap-1 sm:gap-1.5 flex-1 min-h-0 overflow-hidden">
                     <template v-if="displayedImportantTasks.length > 0">
@@ -1485,7 +1497,8 @@ onBeforeUnmount(() => {
                     </template>
                     <div v-else class="flex-1 flex flex-col items-center justify-center py-6 text-center px-2">
                       <p class="text-xs text-muted font-medium">No tasks</p>
-                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks marked as important will be listed here</p>
+                      <p class="text-[11px] text-muted/75 mt-0.5 leading-tight">tasks marked as important will be listed
+                        here</p>
                     </div>
                   </div>
                 </div>
@@ -1497,15 +1510,16 @@ onBeforeUnmount(() => {
               class="white-bread-container p-3 sm:p-3.5 lg:p-4 dash-container-tasks-status shadow-sm flex flex-col sm:flex-row gap-3 sm:gap-4 items-center justify-between h-auto lg:flex-1 w-full min-h-fit lg:min-h-0">
               <!-- Left: Header & 2-Col Legend -->
               <div class="flex flex-col justify-between h-auto sm:h-full flex-1 min-h-fit sm:min-h-0 w-full">
-                <div class="dash-card-header flex items-center justify-between gap-2 border-b border-bread-200/60 pb-2 shrink-0">
+                <div
+                  class="dash-card-header flex items-center justify-between gap-2 border-b border-bread-200/60 pb-2 shrink-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Tasks by Status</h3>
+                    <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Tasks by
+                      Status</h3>
                     <button type="button"
                       class="inline-flex items-center justify-center text-toast-400 hover:text-toast-600 hover:bg-toast-100/70 rounded-full p-0.5 transition-colors cursor-help focus:outline-none shrink-0"
                       aria-label="Tasks by Status information"
                       @mouseenter="onContainerHelpMouseEnter($event, 'tasks-by-status')"
-                      @mousemove="onContainerHelpMouseMove($event)"
-                      @mouseleave="onContainerHelpMouseLeave">
+                      @mousemove="onContainerHelpMouseMove($event)" @mouseleave="onContainerHelpMouseLeave">
                       <UIcon name="i-lucide-help-circle" class="size-3.5 sm:size-4" />
                     </button>
                   </div>
@@ -1520,7 +1534,8 @@ onBeforeUnmount(() => {
                     class="status-legend-item flex items-center justify-between px-2 py-1 rounded-md bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/50 transition-colors">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="size-2 rounded-full shrink-0" :class="status.colorClass" />
-                      <span class="status-legend-label font-sans font-medium text-highlighted truncate">{{ status.label }}</span>
+                      <span class="status-legend-label font-sans font-medium text-highlighted truncate">{{ status.label
+                        }}</span>
                     </div>
                     <span class="status-legend-count font-bold text-highlighted ml-1 shrink-0">{{ status.count }}</span>
                   </div>
@@ -1541,34 +1556,40 @@ onBeforeUnmount(() => {
             <!-- Top Container: Financial Snapshot -->
             <div
               class="white-bread-container p-3 sm:p-3.5 lg:p-4 dash-container-financial shadow-sm flex flex-col justify-between h-auto lg:flex-1 w-full min-h-fit lg:min-h-0">
-              <div class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
+              <div
+                class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Financial Snapshot</h3>
+                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Financial
+                    Snapshot
+                  </h3>
                   <button type="button"
                     class="inline-flex items-center justify-center text-toast-400 hover:text-toast-600 hover:bg-toast-100/70 rounded-full p-0.5 transition-colors cursor-help focus:outline-none shrink-0"
                     aria-label="Financial Snapshot information"
                     @mouseenter="onContainerHelpMouseEnter($event, 'financial-snapshot')"
-                    @mousemove="onContainerHelpMouseMove($event)"
-                    @mouseleave="onContainerHelpMouseLeave">
+                    @mousemove="onContainerHelpMouseMove($event)" @mouseleave="onContainerHelpMouseLeave">
                     <UIcon name="i-lucide-help-circle" class="size-3.5 sm:size-4" />
                   </button>
                 </div>
                 <!-- Budget Status (Badge) -->
-                <UBadge :color="budgetStatus.color" variant="subtle" size="sm" class="dash-header-badge font-semibold shrink-0">
+                <UBadge :color="budgetStatus.color" variant="subtle" size="sm"
+                  class="dash-header-badge font-semibold shrink-0">
                   {{ budgetStatus.label }}
                 </UBadge>
               </div>
 
               <!-- Financial Metrics Grid -->
-              <div class="dash-financial-grid grid grid-cols-2 sm:grid-cols-3 py-1 sm:py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
+              <div
+                class="dash-financial-grid grid grid-cols-2 sm:grid-cols-3 py-1 sm:py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
                 <!-- 1. Target Budget -->
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Target Budget">Target Budget</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Target Budget">Target Budget</span>
                     <UIcon name="i-lucide-target" class="financial-card-icon text-red-500 shrink-0" />
                   </div>
-                  <div class="financial-card-value text-black tracking-tight truncate" :title="`₱${placeholderTargetBudget.toLocaleString()}`">
+                  <div class="financial-card-value text-black tracking-tight truncate"
+                    :title="`₱${placeholderTargetBudget.toLocaleString()}`">
                     ₱{{ placeholderTargetBudget.toLocaleString() }}
                   </div>
                   <div class="financial-card-subtitle text-muted truncate" title="Allocated budget limit">
@@ -1580,10 +1601,12 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Forecast">Forecast</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Forecast">Forecast</span>
                     <UIcon name="i-lucide-trending-up" class="financial-card-icon text-blue-500 shrink-0" />
                   </div>
-                  <div class="financial-card-value text-black tracking-tight truncate" :title="`₱${placeholderForecast.toLocaleString()}`">
+                  <div class="financial-card-value text-black tracking-tight truncate"
+                    :title="`₱${placeholderForecast.toLocaleString()}`">
                     ₱{{ placeholderForecast.toLocaleString() }}
                   </div>
                   <div class="financial-card-subtitle text-muted truncate" title="Projected total spend">
@@ -1595,10 +1618,13 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Amount Paid">Amount Paid</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Amount Paid">Amount
+                      Paid</span>
                     <UIcon name="i-lucide-check-circle" class="financial-card-icon text-green-500 shrink-0" />
                   </div>
-                  <div class="financial-card-value text-black tracking-tight truncate" :title="`₱${supplierAmountPaid.toLocaleString()}`">
+                  <div class="financial-card-value text-black tracking-tight truncate"
+                    :title="`₱${supplierAmountPaid.toLocaleString()}`">
                     ₱{{ supplierAmountPaid.toLocaleString() }}
                   </div>
                   <div class="financial-card-subtitle text-muted truncate" title="Disbursed to suppliers">
@@ -1610,10 +1636,12 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Remaining Payable">Remaining Payable</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Remaining Payable">Remaining Payable</span>
                     <UIcon name="i-lucide-clock" class="financial-card-icon text-amber-500 shrink-0" />
                   </div>
-                  <div class="financial-card-value text-black tracking-tight truncate" :title="`₱${remainingPayable.toLocaleString()}`">
+                  <div class="financial-card-value text-black tracking-tight truncate"
+                    :title="`₱${remainingPayable.toLocaleString()}`">
                     ₱{{ remainingPayable.toLocaleString() }}
                   </div>
                   <div class="financial-card-subtitle text-muted truncate" title="Pending payment due">
@@ -1625,10 +1653,12 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Budget Remaining">Budget Remaining</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Budget Remaining">Budget Remaining</span>
                     <UIcon name="i-lucide-wallet" class="financial-card-icon text-emerald-500 shrink-0" />
                   </div>
-                  <div class="financial-card-value text-black tracking-tight truncate" :title="`₱${placeholderBudgetRemaining.toLocaleString()}`">
+                  <div class="financial-card-value text-black tracking-tight truncate"
+                    :title="`₱${placeholderBudgetRemaining.toLocaleString()}`">
                     ₱{{ placeholderBudgetRemaining.toLocaleString() }}
                   </div>
                   <div class="financial-card-subtitle text-muted truncate" title="Available target balance">
@@ -1640,7 +1670,8 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-financial-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate" title="Budget Used %">Budget Used %</span>
+                    <span class="financial-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Budget Used %">Budget Used %</span>
                     <UIcon name="i-lucide-pie-chart" class="financial-card-icon text-indigo-500 shrink-0" />
                   </div>
                   <div class="financial-card-value text-black tracking-tight truncate">
@@ -1656,32 +1687,38 @@ onBeforeUnmount(() => {
             <!-- Bottom Container: Planning Health -->
             <div
               class="white-bread-container p-3 sm:p-3.5 lg:p-4 dash-container-health shadow-sm flex flex-col justify-between h-auto lg:flex-1 w-full min-h-fit lg:min-h-0">
-              <div class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
+              <div
+                class="dash-card-header flex items-center justify-between border-b border-bread-200/60 pb-2 shrink-0">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Planning Health</h3>
+                  <h3 class="dash-card-heading font-bold font-serif text-highlighted leading-tight truncate">Planning
+                    Health</h3>
                   <button type="button"
                     class="inline-flex items-center justify-center text-toast-400 hover:text-toast-600 hover:bg-toast-100/70 rounded-full p-0.5 transition-colors cursor-help focus:outline-none shrink-0"
                     aria-label="Planning Health information"
                     @mouseenter="onContainerHelpMouseEnter($event, 'planning-health')"
-                    @mousemove="onContainerHelpMouseMove($event)"
-                    @mouseleave="onContainerHelpMouseLeave">
+                    @mousemove="onContainerHelpMouseMove($event)" @mouseleave="onContainerHelpMouseLeave">
                     <UIcon name="i-lucide-help-circle" class="size-3.5 sm:size-4" />
                   </button>
                 </div>
-                <UBadge :color="planningHealthStatus.color" variant="subtle" size="sm" class="dash-header-badge font-semibold shrink-0">
+                <UBadge :color="planningHealthStatus.color" variant="subtle" size="sm"
+                  class="dash-header-badge font-semibold shrink-0">
                   {{ planningHealthStatus.label }}
                 </UBadge>
               </div>
 
               <!-- 3 Required Planning Health Indicators -->
-              <div class="dash-health-grid grid grid-cols-1 sm:grid-cols-3 py-1 sm:py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
+              <div
+                class="dash-health-grid grid grid-cols-1 sm:grid-cols-3 py-1 sm:py-1.5 h-auto lg:flex-1 items-stretch w-full min-h-fit lg:min-h-0">
                 <!-- 1. Overdue tasks -->
                 <div
                   class="dash-health-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate" title="Overdue tasks">Overdue tasks</span>
+                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Overdue tasks">Overdue
+                      tasks</span>
                     <UIcon :name="overdueTasksCount === 0 ? 'i-lucide-check-circle-2' : 'i-lucide-alert-triangle'"
-                      :class="overdueTasksCount === 0 ? 'text-green-500' : 'text-red-500'" class="health-card-icon shrink-0" />
+                      :class="overdueTasksCount === 0 ? 'text-green-500' : 'text-red-500'"
+                      class="health-card-icon shrink-0" />
                   </div>
                   <div class="health-card-value text-black tracking-tight truncate">
                     {{ overdueTasksCount }}
@@ -1700,7 +1737,8 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-health-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate" title="Requirements">Requirements</span>
+                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Requirements">Requirements</span>
                     <UIcon name="i-lucide-file-check-2" class="health-card-icon text-teal-600 shrink-0" />
                   </div>
                   <div class="health-card-value text-black tracking-tight truncate">
@@ -1719,7 +1757,9 @@ onBeforeUnmount(() => {
                 <div
                   class="dash-health-card rounded-lg bg-toast-50/50 border border-bread-200/40 hover:bg-toast-100/40 transition-colors">
                   <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate" title="Without tables">Without tables</span>
+                    <span class="health-card-title font-sans font-semibold text-toast-700 truncate"
+                      title="Without tables">Without
+                      tables</span>
                     <UIcon name="i-lucide-users" class="health-card-icon text-red-600 shrink-0" />
                   </div>
                   <div class="health-card-value text-black tracking-tight truncate">
@@ -1753,36 +1793,36 @@ onBeforeUnmount(() => {
                 class="inline-flex items-center justify-center text-toast-400 hover:text-toast-600 hover:bg-toast-100/70 rounded-full p-0.5 transition-colors cursor-help focus:outline-none"
                 aria-label="Quick Navigation information"
                 @mouseenter="onContainerHelpMouseEnter($event, 'quick-navigation')"
-                @mousemove="onContainerHelpMouseMove($event)"
-                @mouseleave="onContainerHelpMouseLeave">
+                @mousemove="onContainerHelpMouseMove($event)" @mouseleave="onContainerHelpMouseLeave">
                 <UIcon name="i-lucide-help-circle" class="size-3.5 sm:size-4" />
               </button>
             </div>
             <!-- Onboarding Flow Indicator Pill -->
             <div v-if="currentFlowStep"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[10px] sm:text-[11px] font-semibold shadow-2xs">
-              <span class="size-2 rounded-full bg-rose-500 shrink-0" />
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-[10px] sm:text-[11px] font-semibold shadow-2xs">
+              <span class="size-2 rounded-full bg-amber-500 shrink-0" />
               <span class="truncate">Next Step: {{ currentFlowStep.label }}</span>
             </div>
           </div>
 
           <!-- 3-Column App Launcher Grid -->
-          <div class="dash-quicknav-grid grid grid-cols-3 w-full max-w-60 sm:max-w-65 lg:max-w-62.5 xl:max-w-70 mx-auto">
+          <div
+            class="dash-quicknav-grid grid grid-cols-3 w-full max-w-60 sm:max-w-65 lg:max-w-62.5 xl:max-w-70 mx-auto">
             <button v-for="item in QUICK_NAV_ITEMS" :key="item.label" type="button"
               class="dash-quicknav-btn group relative flex flex-col items-center justify-center w-full aspect-square rounded-xl shadow-xs transition-all duration-200 hover:shadow-sm hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none select-none cursor-pointer"
               :class="[
                 item.bgClass,
-                currentFlowStepAction === item.action ? 'ring-2 ring-rose-500 shadow-sm shadow-rose-500/20' : item.ringClass,
+                currentFlowStepAction === item.action ? 'ring-2 ring-amber-500 shadow-sm shadow-amber-500/20' : item.ringClass,
                 item.hoverClass,
                 item.textClass
-              ]"
-              @click="onQuickNavItemClick(item)" @mouseenter="onDashboardItemMouseEnter($event, item)"
+              ]" @click="onQuickNavItemClick(item)" @mouseenter="onDashboardItemMouseEnter($event, item)"
               @mousemove="onDashboardItemMouseMove($event)" @mouseleave="onDashboardItemMouseLeave">
               <!-- Current Flow Step Alert Badge -->
               <div v-if="currentFlowStepAction === item.action"
                 class="absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center pointer-events-none"
                 :title="`Current Step: ${item.label}`">
-                <span class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-rose-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
+                <span
+                  class="inline-flex items-center justify-center size-3.5 sm:size-4 rounded-full bg-amber-500 text-white shadow-xs text-[9px] font-bold ring-2 ring-white">
                   !
                 </span>
               </div>
@@ -1897,13 +1937,11 @@ onBeforeUnmount(() => {
             }">
             <div class="relative rounded-xl bg-toast-500 text-bread-50 p-4 shadow-xl ring-1 ring-white/20">
               <!-- Arrow notch pointing right when tooltip is to the left of cursor -->
-              <div
-                v-if="!tooltipPosition.isRight"
+              <div v-if="!tooltipPosition.isRight"
                 class="absolute -right-1.5 w-3 h-3 bg-toast-500 rotate-45 border-t border-r border-white/20 -translate-y-1/2"
                 :style="{ top: tooltipPosition.arrowTop }" />
               <!-- Arrow notch pointing left when tooltip is to the right of cursor -->
-              <div
-                v-else
+              <div v-else
                 class="absolute -left-1.5 w-3 h-3 bg-toast-500 rotate-45 border-b border-l border-white/20 -translate-y-1/2"
                 :style="{ top: tooltipPosition.arrowTop }" />
 

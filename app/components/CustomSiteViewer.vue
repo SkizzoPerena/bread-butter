@@ -26,7 +26,7 @@ useWeddingFonts()
 
 const router = useRouter()
 const route = useRoute()
-const { startPageTransition } = usePageTransition()
+const { startPageTransition, isTransitionVisible } = usePageTransition()
 const { getRsvpId, setRsvpId } = useGuestRsvpSession()
 const { lookupRsvpForSite } = useGuestRsvp()
 const { getSiteAccessToken } = useSiteAccessCookie()
@@ -123,8 +123,121 @@ function updateFooterHeight() {
 
 let footerResizeObserver: ResizeObserver | null = null
 const isNavbarVisible = ref(false)
+const isNavbarScrolled = ref(false)
 const scrollAreaRef = ref<{ $el?: HTMLElement } | null>(null)
 let titleIntersectionObserver: IntersectionObserver | null = null
+let sectionRevealObserver: IntersectionObserver | null = null
+const heroScrollY = ref(0)
+const prefersReducedMotion = ref(false)
+const hasHeroTitleEntered = ref(false)
+const hasHeroMetaEntered = ref(false)
+let heroEntryTimer: ReturnType<typeof setTimeout> | null = null
+let heroMetaTimer: ReturnType<typeof setTimeout> | null = null
+
+const heroEventDateText = computed(() => {
+  const raw =
+    props.site.eventDate?.trim() ||
+    props.site.scheduleItems?.find((item) => item.date?.trim())?.date?.trim() ||
+    ''
+  if (!raw) return ''
+  return formatDateWithWeekday(raw) || raw
+})
+
+const heroEventVenueText = computed(() => {
+  const raw =
+    props.site.eventVenue?.trim() ||
+    props.site.whereToStayLocation?.trim() ||
+    props.site.scheduleItems?.find((item) => item.location?.trim())?.location?.trim() ||
+    ''
+  if (!raw) return ''
+  return getVenueShortName(raw) || raw
+})
+
+function triggerHeroTitleEntry() {
+  if (prefersReducedMotion.value) {
+    hasHeroTitleEntered.value = true
+    hasHeroMetaEntered.value = true
+    return
+  }
+  if (heroEntryTimer) clearTimeout(heroEntryTimer)
+  if (heroMetaTimer) clearTimeout(heroMetaTimer)
+  heroEntryTimer = setTimeout(() => {
+    hasHeroTitleEntered.value = true
+    heroMetaTimer = setTimeout(() => {
+      hasHeroMetaEntered.value = true
+    }, 500)
+  }, 500)
+}
+
+const heroBgStyle = computed(() => {
+  const base = {
+    backgroundImage: `url(${props.site.headerImage})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+  }
+  if (prefersReducedMotion.value) {
+    return base
+  }
+  const offset = Math.min(heroScrollY.value * 0.42, 260)
+  return {
+    ...base,
+    transform: `translate3d(0, ${offset}px, 0) scale(1.08)`,
+  }
+})
+
+const heroTitleParallaxStyle = computed(() => {
+  if (prefersReducedMotion.value) {
+    return {}
+  }
+  const offset = Math.min(heroScrollY.value * 0.22, 130)
+  const opacity = Math.max(0.15, 1 - heroScrollY.value / 480)
+  return {
+    transform: `translate3d(0, ${offset}px, 0)`,
+    opacity,
+  }
+})
+
+function setupSectionRevealFallback() {
+  if (typeof window === 'undefined') return
+  if (
+    !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ||
+    typeof IntersectionObserver === 'undefined'
+  ) {
+    return
+  }
+
+  sectionRevealObserver?.disconnect()
+  const targets = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '.viewer-section-header, .viewer-section:not(#section-gallery) > :not(.viewer-section-header), .viewer-gallery-item'
+    )
+  )
+  if (!targets.length) return
+
+  sectionRevealObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          ;(entry.target as HTMLElement).dataset.scrollReveal = 'visible'
+          sectionRevealObserver?.unobserve(entry.target)
+        }
+      }
+    },
+    { threshold: 0.22, rootMargin: '0px 0px -15% 0px' }
+  )
+
+  for (const el of targets) {
+    if (el.dataset.scrollReveal === 'visible') continue
+    const rect = el.getBoundingClientRect()
+    if (rect.top < window.innerHeight * 0.75) {
+      el.dataset.scrollReveal = 'visible'
+    } else {
+      el.dataset.scrollReveal = 'pending'
+      sectionRevealObserver.observe(el)
+    }
+  }
+}
 
 function getScrollContainers(): HTMLElement[] {
   if (typeof document === 'undefined') return []
@@ -204,13 +317,37 @@ function setupTitleObserver() {
   titleIntersectionObserver.observe(titleEl)
 }
 
+function updateHeroScroll() {
+  if (typeof window === 'undefined') return
+  const containers = getScrollContainers()
+  const winScroll = window.scrollY || document.documentElement?.scrollTop || document.body?.scrollTop || 0
+  const containerScrolls = containers.map((c) => c.scrollTop || 0)
+  const maxScroll = Math.max(winScroll, ...containerScrolls)
+
+  if (!props.site.singlePageSite && activeComponentId.value !== 'about-us') {
+    isNavbarScrolled.value = true
+  } else {
+    isNavbarScrolled.value = maxScroll > window.innerHeight * 0.5
+  }
+
+  heroScrollY.value = prefersReducedMotion.value ? 0 : maxScroll
+}
+
 function handleScrollEvent() {
   checkNavbarVisibility()
+  updateHeroScroll()
 }
 
 onMounted(() => {
+  if (typeof window !== 'undefined') {
+    prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+  if (prefersReducedMotion.value || !isTransitionVisible.value) {
+    triggerHeroTitleEntry()
+  }
   nextTick(() => {
     updateFooterHeight()
+    updateHeroScroll()
 
     // 1. Capture scroll events at window and document level (catches all nested element scrolls)
     window.addEventListener('scroll', handleScrollEvent, { capture: true, passive: true })
@@ -223,8 +360,9 @@ onMounted(() => {
       c.addEventListener('scroll', handleScrollEvent, { passive: true })
     }
 
-    // 3. Native IntersectionObserver on title
+    // 3. Native IntersectionObserver on title & fallback section reveals
     setupTitleObserver()
+    setupSectionRevealFallback()
 
     checkNavbarVisibility()
   })
@@ -239,10 +377,18 @@ onMounted(() => {
   }
 })
 
+watch(isTransitionVisible, (visible) => {
+  if (!visible && !hasHeroTitleEntered.value) {
+    triggerHeroTitleEntry()
+  }
+})
+
 watch(activeComponentId, () => {
   nextTick(() => {
     setupTitleObserver()
+    setupSectionRevealFallback()
     checkNavbarVisibility()
+    updateHeroScroll()
   })
 })
 
@@ -256,8 +402,11 @@ watch(footerEl, (newEl) => {
 })
 
 onBeforeUnmount(() => {
+  if (heroEntryTimer) clearTimeout(heroEntryTimer)
+  if (heroMetaTimer) clearTimeout(heroMetaTimer)
   footerResizeObserver?.disconnect()
   titleIntersectionObserver?.disconnect()
+  sectionRevealObserver?.disconnect()
   window.removeEventListener('scroll', handleScrollEvent, { capture: true })
   document.removeEventListener('scroll', handleScrollEvent, { capture: true })
   window.removeEventListener('resize', handleScrollEvent)
@@ -504,21 +653,28 @@ function getVenueGoogleMapsUrl(
     fontFamily: `'${typography.bodyFont}'`,
   }">
     <!-- Navbar matching Website Maker -->
-    <header class="fixed top-0 left-0 right-0 w-full z-50 border-none transition-all duration-300 ease-in-out h-14 sm:h-16 flex items-center px-4"
-      :class="isNavbarVisible
-        ? 'translate-y-0 opacity-100 shadow-md pointer-events-auto'
-        : '-translate-y-full opacity-0 pointer-events-none md:translate-y-0 md:opacity-100 md:shadow-md md:pointer-events-auto'"
+    <header class="fixed top-0 left-0 right-0 w-full z-50 border-none transition-all duration-300 ease-in-out h-14 sm:h-16 flex items-center px-4 translate-y-0 opacity-100 pointer-events-auto"
+      :class="isNavbarScrolled ? 'shadow-md backdrop-blur-lg' : 'bg-transparent backdrop-blur-none shadow-none'"
       :style="{
-        backgroundColor: site.invertColors ? paletteColors.text_color : paletteColors.primary,
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)',
+        backgroundColor: isNavbarScrolled
+          ? (site.invertColors ? paletteColors.text_color : paletteColors.primary)
+          : 'transparent',
+        boxShadow: isNavbarScrolled
+          ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)'
+          : 'none',
       }">
       <!-- Desktop Nav (md and up) -->
       <nav class="hidden md:flex w-full items-center justify-center gap-x-8">
         <UButton v-for="link in headerNav.allItems" :key="link.id" variant="link"
-          class="font-semibold text-sm whitespace-nowrap justify-center transition-opacity hover:opacity-80" :class="{
+          class="font-semibold text-sm whitespace-nowrap justify-center transition-all duration-300 hover:opacity-80" :class="{
             'underline font-bold': !site.singlePageSite && activeComponentId === link.id,
           }" :style="{
-            color: site.invertColors ? paletteColors.primary : paletteColors.text_color,
+            color: isNavbarScrolled
+              ? (site.invertColors ? paletteColors.primary : paletteColors.text_color)
+              : '#ffffff',
+            textShadow: isNavbarScrolled
+              ? 'none'
+              : '0 2px 8px rgba(0, 0, 0, 0.65), 0 1px 3px rgba(0, 0, 0, 0.5)',
           }" @click="handleHeaderLinkClick(link.id)">
           {{ link.name }}
         </UButton>
@@ -528,17 +684,25 @@ function getVenueGoogleMapsUrl(
       <div class="flex md:hidden items-center justify-between w-full relative h-full">
         <!-- Expanding menu button on the left -->
         <div class="flex items-center shrink-0 z-10">
-          <UButton icon="i-lucide-menu" variant="ghost" size="md" aria-label="Toggle navigation menu" :style="{
-            color: site.invertColors ? paletteColors.primary : paletteColors.text_color,
-          }" @click="isMobileMenuOpen = !isMobileMenuOpen" />
+          <UButton icon="i-lucide-menu" variant="ghost" size="md" aria-label="Toggle navigation menu"
+            :class="{ 'drop-shadow-md': !isNavbarScrolled }"
+            :style="{
+              color: isNavbarScrolled
+                ? (site.invertColors ? paletteColors.primary : paletteColors.text_color)
+                : '#ffffff',
+            }" @click="isMobileMenuOpen = !isMobileMenuOpen" />
         </div>
 
         <!-- Event title in the middle -->
         <div class="absolute inset-x-12 inset-y-0 flex items-center justify-center text-center pointer-events-none">
-          <span class="text-xs sm:text-[13px] font-semibold truncate px-1" :style="{
-            color: site.invertColors ? paletteColors.primary : paletteColors.text_color,
-            fontFamily: `'${typography.headerFont}'`,
-          }">
+          <span
+            class="text-xs sm:text-[13px] font-semibold truncate px-1 transition-all duration-300"
+            :class="isNavbarScrolled ? 'opacity-100' : 'opacity-0'"
+            :style="{
+              color: site.invertColors ? paletteColors.primary : paletteColors.text_color,
+              fontFamily: `'${typography.headerFont}'`,
+            }"
+          >
             {{ site.siteTitle }}
           </span>
         </div>
@@ -627,11 +791,30 @@ function getVenueGoogleMapsUrl(
         backgroundImage: `linear-gradient(to bottom, transparent 40%, ${site.invertColors ? paletteColors.secondary_text_color : paletteColors.secondary
           }80)`,
       }" />
-      <div class="relative z-10">
-        <h1 id="viewer-hero-title-f2" class="font-medium text-2xl sm:text-3xl md:text-5xl lg:text-6xl text-white transition-all duration-300"
-          :style="{ fontFamily: `'${typography.headerFont}'` }">
+      <div class="relative z-10 space-y-2.5">
+        <h1
+          id="viewer-hero-title-f2"
+          :data-hero-title-entry="hasHeroTitleEntered ? 'entered' : 'pending'"
+          class="font-medium text-2xl sm:text-3xl md:text-5xl lg:text-6xl text-white"
+          :style="{ fontFamily: `'${typography.headerFont}'` }"
+        >
           {{ site.siteTitle }}
         </h1>
+        <div
+          v-if="heroEventDateText || heroEventVenueText"
+          :data-hero-title-entry="hasHeroMetaEntered ? 'entered' : 'pending'"
+          class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm md:text-base text-white/90 tracking-wide"
+        >
+          <span v-if="heroEventDateText" class="inline-flex items-center gap-1.5">
+            <UIcon name="i-lucide-calendar" class="size-3.5 sm:size-4 opacity-85 shrink-0" />
+            <span>{{ heroEventDateText }}</span>
+          </span>
+          <span v-if="heroEventDateText && heroEventVenueText" class="opacity-50" aria-hidden="true">•</span>
+          <span v-if="heroEventVenueText" class="inline-flex items-center gap-1.5">
+            <UIcon name="i-lucide-map-pin" class="size-3.5 sm:size-4 opacity-85 shrink-0" />
+            <span>{{ heroEventVenueText }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -644,26 +827,42 @@ function getVenueGoogleMapsUrl(
             (site.singlePageSite || activeComponentId === 'about-us')) ||
           (site.format === 'format2' &&
             (site.singlePageSite || activeComponentId === 'about-us'))
-        " class="flex flex-col gap-8 text-center pt-24 pb-28 sm:pb-36 px-6 relative justify-end w-full" :class="[
+        " class="flex flex-col gap-8 text-center pt-24 pb-28 sm:pb-36 px-6 relative justify-end w-full overflow-hidden" :class="[
           site.format === 'format2' ? 'md:hidden h-[40vh]' : 'h-screen min-h-screen',
         ]" :style="{
-          backgroundImage: `url(${site.headerImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
           height: site.format === 'format1' ? '100vh' : undefined,
           minHeight: site.format === 'format1' ? '100vh' : undefined,
         }">
-          <div class="absolute inset-0 z-0" :style="{
+          <div class="absolute inset-0 z-0 will-change-transform pointer-events-none" :style="heroBgStyle" />
+          <div class="absolute inset-0 z-0 pointer-events-none" :style="{
             backgroundImage: `linear-gradient(to bottom, transparent 40%, ${site.invertColors ? paletteColors.secondary_text_color : paletteColors.secondary
               }80)`,
           }" />
-          <div class="relative z-10">
-            <div class="space-y-3">
-              <h1 id="viewer-hero-title" class="font-medium text-2xl sm:text-3xl md:text-5xl text-white transition-all duration-300"
-                :style="{ fontFamily: `'${typography.headerFont}'` }">
+          <div class="relative z-10 will-change-transform" :style="heroTitleParallaxStyle">
+            <div class="space-y-2.5 sm:space-y-3">
+              <h1
+                id="viewer-hero-title"
+                :data-hero-title-entry="hasHeroTitleEntered ? 'entered' : 'pending'"
+                class="font-medium text-2xl sm:text-3xl md:text-5xl text-white"
+                :style="{ fontFamily: `'${typography.headerFont}'` }"
+              >
                 {{ site.siteTitle }}
               </h1>
+              <div
+                v-if="heroEventDateText || heroEventVenueText"
+                :data-hero-title-entry="hasHeroMetaEntered ? 'entered' : 'pending'"
+                class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm md:text-base text-white/90 tracking-wide"
+              >
+                <span v-if="heroEventDateText" class="inline-flex items-center gap-1.5">
+                  <UIcon name="i-lucide-calendar" class="size-3.5 sm:size-4 opacity-85 shrink-0" />
+                  <span>{{ heroEventDateText }}</span>
+                </span>
+                <span v-if="heroEventDateText && heroEventVenueText" class="opacity-50" aria-hidden="true">•</span>
+                <span v-if="heroEventVenueText" class="inline-flex items-center gap-1.5">
+                  <UIcon name="i-lucide-map-pin" class="size-3.5 sm:size-4 opacity-85 shrink-0" />
+                  <span>{{ heroEventVenueText }}</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -974,8 +1173,9 @@ function getVenueGoogleMapsUrl(
                   'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3': effectiveGallery.columns === 3,
                   'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4': effectiveGallery.columns === 4,
                 }">
-                <div v-for="photo in effectiveGallery.photos" :key="photo.id"
-                  class="group relative aspect-4/3 rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+                <div v-for="(photo, pIdx) in effectiveGallery.photos" :key="photo.id"
+                  class="viewer-gallery-item group relative aspect-4/3 rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+                  :style="{ '--gallery-stagger': `${Math.min(pIdx, 11) * 75}ms` }"
                   @click="selectedGalleryLightboxPhoto = photo; isGalleryLightboxOpen = true">
                   <img :src="photo.url" :alt="photo.caption || 'Event moment'"
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
@@ -996,9 +1196,14 @@ function getVenueGoogleMapsUrl(
                   'columns-1 sm:columns-2 lg:columns-3': effectiveGallery.columns === 3,
                   'columns-2 sm:columns-3 lg:columns-4': effectiveGallery.columns === 4,
                 }">
-                <div v-for="photo in effectiveGallery.photos" :key="photo.id"
-                  class="inline-block w-full break-inside-avoid mb-4 sm:mb-6 group relative rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 transform-gpu"
-                  style="-webkit-column-break-inside: avoid; break-inside: avoid; transform: translateZ(0);"
+                <div v-for="(photo, pIdx) in effectiveGallery.photos" :key="photo.id"
+                  class="viewer-gallery-item inline-block w-full break-inside-avoid mb-4 sm:mb-6 group relative rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 transform-gpu"
+                  :style="{
+                    WebkitColumnBreakInside: 'avoid',
+                    breakInside: 'avoid',
+                    transform: 'translateZ(0)',
+                    '--gallery-stagger': `${Math.min(pIdx, 11) * 75}ms`,
+                  }"
                   @click="selectedGalleryLightboxPhoto = photo; isGalleryLightboxOpen = true">
                   <img :src="photo.url" :alt="photo.caption || 'Event moment'"
                     class="block w-full h-auto object-cover transition-transform duration-500 group-hover:scale-103" loading="lazy" />
@@ -1012,7 +1217,8 @@ function getVenueGoogleMapsUrl(
               <div v-else-if="effectiveGallery.layout === 'collage'"
                 class="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 text-left">
                 <div v-if="effectiveGallery.photos[0]"
-                  class="lg:col-span-2 group relative aspect-4/3 lg:aspect-auto lg:h-full min-h-80 rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-md cursor-pointer transition-all hover:shadow-2xl"
+                  class="viewer-gallery-item lg:col-span-2 group relative aspect-4/3 lg:aspect-auto lg:h-full min-h-80 rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-md cursor-pointer transition-all hover:shadow-2xl"
+                  :style="{ '--gallery-stagger': '0ms' }"
                   @click="selectedGalleryLightboxPhoto = effectiveGallery.photos[0]; isGalleryLightboxOpen = true">
                   <img :src="effectiveGallery.photos[0].url" :alt="effectiveGallery.photos[0].caption || 'Hero photo'"
                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -1022,8 +1228,9 @@ function getVenueGoogleMapsUrl(
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-                  <div v-for="photo in effectiveGallery.photos.slice(1, 5)" :key="photo.id"
-                    class="group relative aspect-4/3 rounded-xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all hover:shadow-md"
+                  <div v-for="(photo, pIdx) in effectiveGallery.photos.slice(1, 5)" :key="photo.id"
+                    class="viewer-gallery-item group relative aspect-4/3 rounded-xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all hover:shadow-md"
+                    :style="{ '--gallery-stagger': `${(pIdx + 1) * 90}ms` }"
                     @click="selectedGalleryLightboxPhoto = photo; isGalleryLightboxOpen = true">
                     <img :src="photo.url" :alt="photo.caption || 'Thumbnail photo'"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -1037,8 +1244,9 @@ function getVenueGoogleMapsUrl(
               <!-- Layout 4: Filmstrip Carousel -->
               <div v-else-if="effectiveGallery.layout === 'filmstrip'"
                 class="max-w-5xl mx-auto w-full flex gap-4 overflow-x-auto pb-6 pt-2 snap-x snap-mandatory scrollbar-thin">
-                <div v-for="photo in effectiveGallery.photos" :key="photo.id"
-                  class="snap-start shrink-0 w-64 sm:w-72 aspect-3/4 group relative rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1 text-left"
+                <div v-for="(photo, pIdx) in effectiveGallery.photos" :key="photo.id"
+                  class="viewer-gallery-item snap-start shrink-0 w-64 sm:w-72 aspect-3/4 group relative rounded-2xl overflow-hidden bg-black/5 border border-black/10 shadow-xs cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1 text-left"
+                  :style="{ '--gallery-stagger': `${Math.min(pIdx, 11) * 75}ms` }"
                   @click="selectedGalleryLightboxPhoto = photo; isGalleryLightboxOpen = true">
                   <img :src="photo.url" :alt="photo.caption || 'Filmstrip photo'"
                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -1052,8 +1260,9 @@ function getVenueGoogleMapsUrl(
               <div v-else-if="effectiveGallery.layout === 'polaroid'"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-5xl mx-auto w-full pt-2">
                 <div v-for="(photo, pIdx) in effectiveGallery.photos" :key="photo.id"
-                  class="bg-white p-3 sm:p-4 pb-6 rounded-sm shadow-md border border-black/10 transform hover:-translate-y-2 hover:shadow-xl transition-all duration-300 cursor-pointer group"
+                  class="viewer-gallery-item bg-white p-3 sm:p-4 pb-6 rounded-sm shadow-md border border-black/10 transform hover:-translate-y-2 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   :class="pIdx % 3 === 0 ? '-rotate-1 hover:rotate-0' : (pIdx % 3 === 1 ? 'rotate-1 hover:rotate-0' : '-rotate-0.5 hover:rotate-0')"
+                  :style="{ '--gallery-stagger': `${Math.min(pIdx, 11) * 85}ms` }"
                   @click="selectedGalleryLightboxPhoto = photo; isGalleryLightboxOpen = true">
                   <div class="aspect-square w-full overflow-hidden bg-stone-100 relative mb-3">
                     <img :src="photo.url" :alt="photo.caption || 'Polaroid moment'"
@@ -1852,6 +2061,8 @@ function getVenueGoogleMapsUrl(
 .viewer-pill {
   display: inline-flex;
   align-items: center;
+  align-self: center;
+  width: fit-content;
   gap: 0.5rem;
   padding: 0.375rem 1rem;
   border-radius: 9999px;
@@ -1935,6 +2146,80 @@ function getVenueGoogleMapsUrl(
   .viewer-member-name {
     font-size: 1rem;
     line-height: 1.5rem;
+  }
+}
+
+/* Dedicated per-component scroll-down reveal animations */
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero-title-entry='pending'] {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+
+  [data-hero-title-entry='entered'] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 850ms cubic-bezier(0.22, 1, 0.36, 1), transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-scroll-reveal='pending'] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .viewer-section-header[data-scroll-reveal='pending'] {
+    transform: translateY(20px);
+  }
+
+  #section-about-us > [data-scroll-reveal='pending'],
+  #section-q-and-a > [data-scroll-reveal='pending'] {
+    transform: translateY(28px);
+  }
+
+  #section-dress-code > [data-scroll-reveal='pending'],
+  #section-where-to-stay > [data-scroll-reveal='pending'],
+  #section-wedding-party > [data-scroll-reveal='pending'],
+  #section-rsvp > [data-scroll-reveal='pending'] {
+    transform: translateY(22px) scale(0.95);
+  }
+
+  #section-gallery > [data-scroll-reveal='pending'],
+  #section-playlist > [data-scroll-reveal='pending'] {
+    transform: scale(0.94);
+  }
+
+  #section-schedule > [data-scroll-reveal='pending'] {
+    transform: translateX(-24px);
+  }
+
+  #section-travel > [data-scroll-reveal='pending'] {
+    transform: translateX(24px);
+  }
+
+  [data-scroll-reveal='visible'] {
+    opacity: 1;
+    transform: none;
+    transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .viewer-section > :not(.viewer-section-header)[data-scroll-reveal='visible'] {
+    transition-delay: 90ms;
+  }
+
+  .viewer-gallery-item[data-scroll-reveal='pending'] {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.94;
+    transform: none;
+    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), translate 600ms cubic-bezier(0.22, 1, 0.36, 1), scale 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .viewer-gallery-item[data-scroll-reveal='visible'] {
+    opacity: 1;
+    translate: none;
+    scale: 1;
+    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--gallery-stagger, 0ms), translate 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--gallery-stagger, 0ms), scale 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--gallery-stagger, 0ms), box-shadow 300ms ease, transform 300ms ease;
   }
 }
 </style>

@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { getApiErrorMessage } from '~/types/auth'
 import {
   SUPPLIERS_DIRECTORY_DATA,
+  resolveSupplierTags,
   type SupplierCategory,
   type DirectorySupplier,
   type SupplierTier
@@ -54,6 +55,19 @@ export function useSuppliersDirectory() {
     return count
   })
 
+  function enrichCategoryTags(categories: SupplierCategory[]): SupplierCategory[] {
+    return categories.map((cat) => ({
+      ...cat,
+      subcategories: (cat.subcategories || []).map((sub) => ({
+        ...sub,
+        vendors: (sub.vendors || []).map((vendor) => ({
+          ...vendor,
+          tags: resolveSupplierTags(vendor.name, sub.title, vendor.tags)
+        }))
+      }))
+    }))
+  }
+
   function normalizeSuppliersResponse(raw: unknown): SupplierCategory[] {
     if (!raw) return cloneInitialDirectory()
 
@@ -62,7 +76,7 @@ export function useSuppliersDirectory() {
       if (raw.length === 0) return cloneInitialDirectory()
       // Check if it's an array of categories
       if (typeof raw[0] === 'object' && raw[0] !== null && 'subcategories' in raw[0]) {
-        return raw as SupplierCategory[]
+        return enrichCategoryTags(raw as SupplierCategory[])
       }
       // Otherwise it's a flat list of suppliers
       return populateCategoriesFromFlatSuppliers(raw as DirectorySupplier[])
@@ -76,7 +90,7 @@ export function useSuppliersDirectory() {
 
     // 2. If payload has categories array
     if (Array.isArray(payload.categories)) {
-      return payload.categories as SupplierCategory[]
+      return enrichCategoryTags(payload.categories as SupplierCategory[])
     }
 
     // 3. If payload has suppliers array
@@ -88,14 +102,14 @@ export function useSuppliersDirectory() {
     if (payload.data) {
       if (Array.isArray(payload.data)) {
         if (payload.data.length > 0 && typeof payload.data[0] === 'object' && payload.data[0] !== null && 'subcategories' in payload.data[0]) {
-          return payload.data as SupplierCategory[]
+          return enrichCategoryTags(payload.data as SupplierCategory[])
         }
         return populateCategoriesFromFlatSuppliers(payload.data as DirectorySupplier[])
       }
       if (typeof payload.data === 'object' && payload.data !== null) {
         const nestedData = payload.data as Record<string, unknown>
         if (Array.isArray(nestedData.categories)) {
-          return nestedData.categories as SupplierCategory[]
+          return enrichCategoryTags(nestedData.categories as SupplierCategory[])
         }
         if (Array.isArray(nestedData.suppliers)) {
           return populateCategoriesFromFlatSuppliers(nestedData.suppliers as DirectorySupplier[])
@@ -140,9 +154,16 @@ export function useSuppliersDirectory() {
         )
 
         if (targetSub) {
-          targetSub.vendors.push(supplier)
+          targetSub.vendors.push({
+            ...supplier,
+            tags: resolveSupplierTags(supplier.name, targetSub.title, supplier.tags)
+          })
         } else if (targetCat.subcategories.length > 0) {
-          targetCat.subcategories[0]?.vendors.push(supplier)
+          const fallbackSub = targetCat.subcategories[0]
+          fallbackSub?.vendors.push({
+            ...supplier,
+            tags: resolveSupplierTags(supplier.name, fallbackSub.title, supplier.tags)
+          })
         }
       }
     }

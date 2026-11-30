@@ -753,11 +753,15 @@ export function useSeating() {
     return apiRequest<PublicSeatList>(`/guest/seating/seat/${publicToken}`, { authenticated: false })
   }
 
-  async function fetchPublicGuestSeat(publicToken: string, guestId: string): Promise<PublicSeatDetail> {
+  async function fetchPublicGuestSeat(publicToken: string, guestId: string, checkIn = false): Promise<PublicSeatDetail> {
     if (isUiOnlyMode.value) {
       const gathering = gatherings.value.find((item) => item.publicToken === publicToken)
       const guest = gathering ? mockGuests(gathering._id).find((item) => item._id === guestId && item.isAttending) : null
       if (!gathering || !guest) throw new Error('Guest not found.')
+      if (checkIn && !guest.checkedInAt) {
+        guest.checkedInAt = new Date().toISOString()
+        recount(gathering, mockGuests(gathering._id))
+      }
       const table = gathering.tables.find((item) => item._id === guest.tableId)
       return {
         success: true,
@@ -769,11 +773,29 @@ export function useSeating() {
         seatNumber: guest.seatNumber,
         seated: Boolean(table && guest.seatNumber != null),
         checkedInAt: guest.checkedInAt,
+        attendanceToken: guest.attendanceToken,
+        attendPath: guest.attendanceToken ? `/attend/${guest.attendanceToken}` : null,
       }
     }
-    return apiRequest<PublicSeatDetail>(`/guest/seating/seat/${publicToken}/guests/${guestId}`, {
+    const detail = await apiRequest<PublicSeatDetail>(`/guest/seating/seat/${publicToken}/guests/${guestId}`, {
       authenticated: false,
     })
+    if (checkIn && !detail.checkedInAt) {
+      const tokenFromPath = detail.attendPath?.split('/attend/')[1]?.split('?')[0] || ''
+      const attToken = detail.attendanceToken || tokenFromPath
+      if (attToken) {
+        const checked = await fetchAttendance(attToken, true).catch(() => null)
+        if (checked) {
+          return {
+            ...detail,
+            ...checked,
+            attendanceToken: detail.attendanceToken || attToken,
+            attendPath: detail.attendPath || `/attend/${attToken}`,
+          }
+        }
+      }
+    }
+    return detail
   }
 
   async function fetchAttendance(token: string, checkIn = false): Promise<PublicSeatDetail> {

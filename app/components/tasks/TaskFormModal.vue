@@ -205,8 +205,8 @@ function removeKeptImage(url: string) {
     :title="modalTitle"
     :ui="{
       header: 'bg-toast-400 border-none',
-      title: 'text-white font-serif text-xl',
-      content: 'border-none ring-transparent w-full max-w-lg',
+      title: 'text-white font-serif text-lg sm:text-xl',
+      content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-lg rounded-2xl',
       overlay: 'bg-toast-900/30',
     }"
     :close="{ variant: 'link', class: 'rounded-full text-white' }"
@@ -232,7 +232,7 @@ function removeKeptImage(url: string) {
           />
         </UFormField>
 
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="grid grid-cols-2 gap-2">
           <UFormField label="Priority" name="priority" required>
             <USelect
               v-model="formState.priority"
@@ -270,23 +270,18 @@ function removeKeptImage(url: string) {
         </div>
 
         <!-- Important Star Checkbox (Separate Metric) -->
-        <div class="rounded-xl border border-bread-200/80 bg-toast-50/50 p-3 space-y-1">
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              v-model="formState.isImportant"
-              class="size-4 rounded border-bread-300 text-amber-500 focus:ring-amber-400 cursor-pointer"
-              :disabled="disabled"
-            />
-            <span class="text-xs font-semibold text-highlighted inline-flex items-center gap-1.5">
-              <UIcon name="i-lucide-star" class="size-3.5 fill-amber-400 text-amber-500" />
-              Mark as Important Task
-            </span>
-          </label>
-          <p class="text-[11px] text-muted ml-6">
-            Starred tasks are highlighted and filtered separately from priority (High, Medium, Low).
-          </p>
-        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input
+            v-model="formState.isImportant"
+            type="checkbox"
+            class="size-4 rounded border-bread-300 text-amber-500 focus:ring-amber-400 cursor-pointer"
+            :disabled="disabled"
+          >
+          <span class="text-xs font-semibold text-highlighted inline-flex items-center gap-1.5">
+            <UIcon name="i-lucide-star" class="size-3.5 fill-amber-400 text-amber-500" />
+            Mark as Important Task
+          </span>
+        </label>
 
         <UFormField label="Assigned to" name="assignee">
           <USelect
@@ -304,10 +299,11 @@ function removeKeptImage(url: string) {
             v-model="imageFiles"
             multiple
             accept="image/*"
-            size="xl"
+            size="sm"
             variant="area"
             label="Drop images here"
             description="PNG, JPG or GIF"
+            :ui="{ base: 'min-h-16 py-2.5' }"
             :disabled="disabled"
           />
         </UFormField>

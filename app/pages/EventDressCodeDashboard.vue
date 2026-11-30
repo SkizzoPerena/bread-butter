@@ -181,6 +181,30 @@ const formalityOptions: AttireFormality[] = [
   'Custom',
 ]
 
+const presetFormalitySet = new Set<string>(formalityOptions.filter((f) => f !== 'Custom'))
+const isCustomFormality = ref(false)
+const customFormalityInputRef = ref<HTMLInputElement | null>(null)
+
+watch(
+  () => dressCode.formality,
+  (val) => {
+    const trimmed = (val || '').trim()
+    if (trimmed === 'Custom') {
+      isCustomFormality.value = true
+      dressCode.formality = ''
+      nextTick(() => customFormalityInputRef.value?.focus())
+    } else if (trimmed && !presetFormalitySet.has(trimmed)) {
+      isCustomFormality.value = true
+    }
+  },
+  { immediate: true }
+)
+
+function switchBackToPresetFormality() {
+  isCustomFormality.value = false
+  dressCode.formality = ''
+}
+
 interface StepItem {
   id: string
   label: string
@@ -672,7 +696,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full min-h-[calc(100vh-64px)]">
+  <div class="w-full min-h-[calc(100dvh-64px)]">
     <!-- Navbar Teleport Actions (Only visible in the Maker Interface) -->
     <ClientOnly>
       <Teleport to="#navbar-actions">
@@ -683,7 +707,7 @@ onMounted(async () => {
           </UButton>
 
           <UButton :icon="isPreviewing ? 'i-lucide-edit' : 'i-lucide-eye'" variant="outline" color="rose" size="sm"
-            class="hidden md:inline-flex text-xs" @click="isPreviewing = !isPreviewing">
+            class="inline-flex text-xs" @click="isPreviewing = !isPreviewing">
             {{ isPreviewing ? 'Editor View' : 'Preview Only' }}
           </UButton>
 
@@ -700,6 +724,10 @@ onMounted(async () => {
             @click="resetToChoicePrompt">
             Change Option
           </UButton>
+          <UButton :icon="isPreviewing ? 'i-lucide-edit' : 'i-lucide-eye'" variant="outline" color="rose" size="sm"
+            block @click="isPreviewing = !isPreviewing">
+            {{ isPreviewing ? 'Editor View' : 'Preview Only' }}
+          </UButton>
           <UButton icon="i-lucide-check-circle" color="rose" size="sm" block
             class="font-semibold text-white" :loading="isSaving || isAddingImages"
             :disabled="isLoadingData || isSaving" @click="handleSave">
@@ -713,7 +741,7 @@ onMounted(async () => {
     <!-- 1. INITIAL VIEW: Only 2 options (Pre-made vs Built-in Maker) -->
     <!-- ============================================================ -->
     <div v-if="dressCode.hasPreMadeColor === null"
-      class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 flex flex-col items-center justify-center min-h-[calc(100vh-140px)] animate-fade-in">
+      class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 flex flex-col items-center justify-center min-h-[calc(100dvh-140px)] animate-fade-in">
       <!-- Header Container -->
       <div
         class="white-bread-container w-full p-6 sm:p-8 mb-6 sm:mb-8 text-center border border-toast-200/80 shadow-xs relative overflow-hidden bg-white/95">
@@ -861,9 +889,9 @@ onMounted(async () => {
       <!-- LEFT SIDE: Step Navigation & Editor Controls -->
       <UDashboardSidebar v-if="!isPreviewing" id="dress-code-sidebar" :resizable="false" :collapsible="false"
         :toggle="false"
-        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100vh-64px)] z-20"
+        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100dvh-64px)] z-20"
         :ui="{
-          root: 'flex! flex-row! w-full! h-145 sm:h-160 lg:h-[calc(100vh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
+          root: 'flex! flex-row! w-full! h-145 sm:h-160 lg:h-[calc(100dvh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
           header: 'hidden',
           body: 'p-0 overflow-hidden flex flex-row flex-1 min-h-0 w-full h-full bg-white',
           footer: 'hidden',
@@ -1355,12 +1383,41 @@ onMounted(async () => {
               <!-- Formality Selector -->
               <div class="space-y-1">
                 <label class="text-xs font-bold text-toast-800">Attire Formality</label>
-                <select v-model="dressCode.formality"
-                  class="w-full text-xs py-2 px-3 rounded-lg border border-toast-200 bg-white text-toast-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500">
-                  <option v-for="f in formalityOptions" :key="f" :value="f">
-                    {{ f }}
-                  </option>
-                </select>
+                <div v-if="isCustomFormality" class="flex items-center gap-1.5">
+                  <input
+                    ref="customFormalityInputRef"
+                    v-model="dressCode.formality"
+                    type="text"
+                    placeholder="Enter custom attire formality..."
+                    class="w-full text-xs py-2 px-3 rounded-lg border border-toast-200 bg-white text-toast-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <button
+                    type="button"
+                    title="Clear custom formality"
+                    aria-label="Clear custom formality and return to presets"
+                    class="shrink-0 p-2 rounded-lg border border-toast-200 bg-white text-red-500 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                    @click="switchBackToPresetFormality"
+                  >
+                    <UIcon name="i-lucide-trash-2" class="size-4" />
+                  </button>
+                </div>
+                <div v-else class="relative">
+                  <select
+                    v-model="dressCode.formality"
+                    class="w-full appearance-none text-xs py-2 pl-3 pr-9 rounded-lg border border-toast-200 bg-white text-toast-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                  >
+                    <option value="" disabled>
+                      Select attire formality...
+                    </option>
+                    <option v-for="f in formalityOptions" :key="f" :value="f">
+                      {{ f }}
+                    </option>
+                  </select>
+                  <UIcon
+                    name="i-lucide-chevron-down"
+                    class="size-4 text-toast-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                  />
+                </div>
               </div>
 
               <!-- General Guest Notes -->
@@ -1568,7 +1625,7 @@ onMounted(async () => {
       <!-- RIGHT SIDE: Live Dress Code Lookbook Canvas (Spans 2 cols on desktop) -->
       <div :class="isPreviewing
         ? 'col-span-full w-full p-4 sm:p-6 lg:p-10 flex flex-col justify-start'
-        : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 lg:p-8 flex flex-col justify-start min-h-[calc(100vh-70px)]'
+        : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 lg:p-8 flex flex-col justify-start min-h-[calc(100dvh-70px)]'
         ">
         <UPageCard
           class="w-full min-w-0 max-w-full rounded-2xl shadow-lg border border-toast-200/80 ring-1 ring-black/5 overflow-hidden bg-white"

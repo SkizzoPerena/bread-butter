@@ -2459,7 +2459,7 @@ function togglePreview() {
 
 <template>
     <!-- Main Content Container -->
-    <div class="w-full min-h-[calc(100vh-64px)]">
+    <div class="w-full min-h-[calc(100dvh-64px)]">
         <ClientOnly>
             <Teleport to="#navbar-actions">
                 <div class="flex items-center gap-4">
@@ -2523,9 +2523,9 @@ function togglePreview() {
             <!-- LEFT SIDE: Step Navigation (UDashboardSidebar with vertical steps rail on leftmost part) -->
             <UDashboardSidebar v-if="!isLive && !isPreviewing" id="website-maker-sidebar" :resizable="false"
                 :collapsible="false" :toggle="false"
-                class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100vh-64px)] z-20"
+                class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-[calc(100dvh-64px)] z-20"
                 :ui="{
-                    root: 'flex! flex-row! w-full! h-145 sm:h-160 lg:h-[calc(100vh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
+                    root: 'flex! flex-row! w-full! h-[calc(100dvh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
                     header: 'hidden',
                     body: 'p-0 overflow-hidden flex flex-row flex-1 min-h-0 w-full h-full bg-white',
                     footer: 'hidden'
@@ -4299,12 +4299,12 @@ function togglePreview() {
             <!-- RIGHT SIDE: Live Preview / Final Website (Spans 2 cols on desktop) -->
             <div
                 :class="isLive || isPreviewing
-                    ? 'col-span-full w-full h-[calc(100vh-70px)] p-0'
-                    : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 lg:p-8 flex flex-col justify-start min-h-[calc(100vh-70px)] overflow-hidden'">
+                    ? 'col-span-full w-full h-[calc(100dvh-70px)] p-0'
+                    : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 lg:p-8 flex flex-col justify-start min-h-[calc(100dvh-70px)] overflow-hidden'">
                 <UPageCard
                     :class="isLive || isPreviewing
                         ? 'w-full h-full rounded-none border-0'
-                        : 'w-full h-[calc(100vh-130px)] rounded-2xl shadow-lg border border-toast-200/80 ring-1 ring-black/5'"
+                        : 'w-full h-[calc(100dvh-130px)] rounded-2xl shadow-lg border border-toast-200/80 ring-1 ring-black/5'"
                     class="flex flex-col gap-6 transition-colors duration-500 overflow-hidden ring-transparent"
                     :ui="{ container: 'p-0 sm:p-0 lg:p-0 h-full flex flex-col' }">
                     <div class="h-full w-full flex-1 flex flex-col md:flex-row transition-colors duration-500 relative paper-textured-bg"
@@ -4338,7 +4338,7 @@ function togglePreview() {
                             <div class="flex md:hidden items-center justify-between w-full relative h-full">
                                 <!-- Expanding menu button on the left -->
                                 <div class="flex items-center shrink-0 z-10">
-                                    <UDropdownMenu :items="headerDropdownItems" :content="{ align: 'start' }">
+                                    <UDropdownMenu :items="headerDropdownItems" :modal="false" :content="{ align: 'start' }">
                                         <UButton icon="i-lucide-menu" variant="ghost" size="md"
                                             :style="{ color: websiteData.invertColors ? selectedPalette.colors.primary : selectedPalette.colors.text_color }"
                                             aria-label="Open menu" />
@@ -4363,7 +4363,7 @@ function togglePreview() {
                         <!-- LEFT SIDE (FIXED in Format 2 Desktop) -->
                         <div v-if="websiteData.format === 'format2'"
                             class="hidden md:flex flex-col gap-8 text-center pt-24 pb-10 px-6 relative justify-end w-1/2 shrink-0"
-                            :class="isLive || isPreviewing ? 'h-[calc(100vh-64px)]' : 'h-[calc(100vh-125px)]'" :style="{
+                            :class="isLive || isPreviewing ? 'h-[calc(100dvh-64px)]' : 'h-[calc(100dvh-125px)]'" :style="{
                                 backgroundImage: `url(${currentHeaderImage})`,
                                 backgroundSize: 'cover',
                                 backgroundPosition: 'center',
@@ -4384,7 +4384,7 @@ function togglePreview() {
                         </div>
 
                         <UScrollArea class="flex-1 w-full h-full z-40 min-h-0"
-                            :class="isLive || isPreviewing ? 'max-h-[calc(100vh-64px)]' : 'max-h-[calc(100vh-125px)]'">
+                            :class="isLive || isPreviewing ? 'max-h-[calc(100dvh-64px)]' : 'max-h-[calc(100dvh-125px)]'">
 
                             <div id="preview-scroll-top" class="flex flex-col min-h-full w-full z-10">
                                 <!-- LEFT SIDE (Scrollable in Format 1, or Format 2 Mobile) -->
@@ -4397,8 +4397,8 @@ function togglePreview() {
                                         backgroundSize: 'cover',
                                         backgroundPosition: 'center',
                                         backgroundRepeat: 'no-repeat',
-                                        height: websiteData.format === 'format1' ? '100vh' : undefined,
-                                        minHeight: websiteData.format === 'format1' ? '100vh' : undefined,
+                                        height: websiteData.format === 'format1' ? '100dvh' : undefined,
+                                        minHeight: websiteData.format === 'format1' ? '100dvh' : undefined,
                                     }">
                                     <!-- Overlay for readability -->
                                     <div class="absolute inset-0 z-0" :style="{
@@ -5709,7 +5709,7 @@ function togglePreview() {
         </template>
     </UModal>
 
-    <!-- Automatic Save & Publish Loading Modal (Strictly 100vh x 100vw overlay) -->
+    <!-- Automatic Save & Publish Loading Modal (Strictly 100dvh x 100vw overlay) -->
     <Teleport to="body">
         <Transition
             enter-active-class="transition-opacity duration-200 ease-out"
@@ -5828,7 +5828,7 @@ function togglePreview() {
     user-select: none;
     overflow: hidden;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
 }
 
 .maker-save-modal {

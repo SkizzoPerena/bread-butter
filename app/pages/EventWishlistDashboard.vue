@@ -269,7 +269,7 @@ onMounted(() => {
 
 <template>
   <div
-    class="gifts-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30"
+    class="gifts-page-root w-full min-h-[calc(100dvh-64px)] lg:h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30"
   >
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
@@ -344,7 +344,7 @@ onMounted(() => {
 
     <!-- ================= LEFT DIVISION (col-span-1): Event Details & Registry Metrics ================= -->
     <aside
-      class="col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
+      class="col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
     >
       <div class="space-y-6">
         <!-- 1. Event Details -->
@@ -1364,6 +1364,6 @@ onMounted(() => {
 
 <style scoped>
 .gifts-page-root {
-  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
 }
 </style>

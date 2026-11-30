@@ -268,7 +268,7 @@ watch(eventId, () => {
     >
 
       <div class="pt-2">
-        <UTabs v-model="selectedTab" :items="tabItems" color="rose" :ui="{ list:'bg-rose-100 dark:bg-rose-800', content: 'hidden' }" />
+        <UTabs v-model="selectedTab" :items="tabItems" color="rose" :ui="{ list:'bg-rose-100', content: 'hidden' }" />
       </div>
 
       <UTable :data="filteredTasks" :columns="columns" class="w-full">

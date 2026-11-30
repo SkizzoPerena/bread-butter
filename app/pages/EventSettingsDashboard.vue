@@ -245,7 +245,7 @@ watch(eventId, () => {
           </UPageCard>
         </div>
 
-        <UPageCard class="white-bread-container md:col-span-2 max-h-[calc(100vh-64px)] overflow-y-auto space-y-4">
+        <UPageCard class="white-bread-container md:col-span-2 max-h-[calc(100dvh-64px)] overflow-y-auto space-y-4">
           <div class="overflow-hidden rounded-lg border border-gray-300">
             <img :src="eventCoverUrl" :alt="`${overviewTitle} cover`" class="w-full object-cover"
               @error="onCoverImageError">

@@ -279,7 +279,7 @@ function openWebsiteMaker() {
 </script>
 
 <template>
-  <div class="w-full min-h-[calc(100vh-64px)] flex flex-col font-sans select-text">
+  <div class="w-full min-h-[calc(100dvh-64px)] flex flex-col font-sans select-text">
     <!-- Navbar Teleport Actions (Moved to the right of the event subnavbar) -->
     <ClientOnly>
       <Teleport to="#navbar-actions">
@@ -289,7 +289,7 @@ function openWebsiteMaker() {
             variant="outline"
             color="rose"
             size="sm"
-            class="hidden md:inline-flex text-xs cursor-pointer"
+            class="inline-flex text-xs cursor-pointer"
             @click="isPreviewing = !isPreviewing">
             {{ isPreviewing ? 'Editor View' : 'Preview Only' }}
           </UButton>
@@ -299,7 +299,7 @@ function openWebsiteMaker() {
             variant="outline"
             color="neutral"
             size="sm"
-            class="hidden sm:inline-flex text-xs cursor-pointer"
+            class="inline-flex text-xs cursor-pointer"
             @click="openWebsiteMaker">
             Website Maker
           </UButton>
@@ -317,6 +317,16 @@ function openWebsiteMaker() {
       </Teleport>
       <Teleport to="#navbar-mobile-actions">
         <div class="space-y-2 w-full">
+          <UButton
+            :icon="isPreviewing ? 'i-lucide-edit' : 'i-lucide-eye'"
+            variant="outline"
+            color="rose"
+            size="sm"
+            block
+            class="cursor-pointer"
+            @click="isPreviewing = !isPreviewing">
+            {{ isPreviewing ? 'Editor View' : 'Preview Only' }}
+          </UButton>
           <UButton
             icon="i-lucide-globe"
             variant="outline"
@@ -352,9 +362,9 @@ function openWebsiteMaker() {
         :resizable="false"
         :collapsible="false"
         :toggle="false"
-        class="w-full lg:w-100 xl:w-105 lg:min-w-100 lg:max-w-100 xl:min-w-105 xl:max-w-105 shrink-0 rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100vh-64px)] z-20"
+        class="w-full lg:w-100 xl:w-105 lg:min-w-100 lg:max-w-100 xl:min-w-105 xl:max-w-105 shrink-0 rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100dvh-64px)] z-20"
         :ui="{
-          root: 'flex! flex-row! w-full! lg:w-100! xl:w-105! shrink-0 h-145 sm:h-160 lg:h-[calc(100vh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
+          root: 'flex! flex-row! w-full! lg:w-100! xl:w-105! shrink-0 h-145 sm:h-160 lg:h-[calc(100dvh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
           header: 'hidden',
           body: 'p-0 overflow-hidden flex flex-row flex-1 min-h-0 w-full h-full bg-white',
           footer: 'hidden',
@@ -686,7 +696,7 @@ function openWebsiteMaker() {
 
     <!-- RIGHT SIDE: Live Interactive Showcase Canvas -->
     <main
-      class="w-full min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-start min-h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden"
+      class="w-full min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-start min-h-[calc(100dvh-64px)] overflow-y-auto overflow-x-hidden"
       :class="isPreviewing ? 'max-w-5xl mx-auto' : ''">
         <UPageCard class="w-full min-w-0 max-w-full rounded-2xl shadow-lg border border-toast-200/80 ring-1 ring-black/5 overflow-hidden bg-white" :ui="{ container: 'p-0 flex flex-col min-w-0' }">
           <!-- Canvas Gallery Content Area -->

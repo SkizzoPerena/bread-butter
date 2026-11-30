@@ -50,6 +50,12 @@ const rsvpFilterOptions: { key: RsvpFilter; label: string }[] = [
 const selectedGuestIds = ref<Set<string>>(new Set())
 
 // Modals
+const jamModalUi = {
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-lg rounded-2xl',
+}
+const jamCompactModalUi = {
+  content: 'border-none ring-transparent w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md rounded-2xl',
+}
 const isAddGuestModalOpen = ref(false)
 const isEditGuestModalOpen = ref(false)
 const isBulkInviteOpen = ref(false)
@@ -163,34 +169,66 @@ const partyGroups = computed(() => {
     .filter((group) => group.guests.length > 0)
 })
 
-// Collapsible party groups state
-const collapsedParties = ref<Set<string>>(new Set())
+const isSearchModalOpen = ref(false)
+
+const areAllAccordionsCollapsed = computed(() => {
+  if (selectedTab.value === 'groups') {
+    const names = partyGroups.value.map((p) => p.name)
+    return names.length > 0 && names.every((name) => isPartyCollapsed(name))
+  }
+  if (selectedTab.value === 'checked-in') {
+    const labels = checkedInSections.value.map((s) => s.label)
+    return labels.length > 0 && labels.every((label) => isCheckedInSectionCollapsed(label))
+  }
+  return false
+})
+
+function toggleAllJamAccordions() {
+  if (selectedTab.value === 'groups') {
+    const collapse = !areAllAccordionsCollapsed.value
+    const next = { ...collapsedParties.value }
+    for (const p of partyGroups.value) {
+      next[p.name] = collapse
+    }
+    collapsedParties.value = next
+    return
+  }
+  if (selectedTab.value === 'checked-in') {
+    const collapse = !areAllAccordionsCollapsed.value
+    const next = { ...collapsedCheckedInSections.value }
+    for (const s of checkedInSections.value) {
+      next[s.label] = collapse
+    }
+    collapsedCheckedInSections.value = next
+  }
+}
+
+// Collapsible party groups state (default closed like tasks)
+const collapsedParties = ref<Record<string, boolean>>({})
 
 function togglePartyCollapse(partyName: string) {
-  if (collapsedParties.value.has(partyName)) {
-    collapsedParties.value.delete(partyName)
-  } else {
-    collapsedParties.value.add(partyName)
+  collapsedParties.value = {
+    ...collapsedParties.value,
+    [partyName]: !isPartyCollapsed(partyName),
   }
 }
 
 function isPartyCollapsed(partyName: string): boolean {
-  return collapsedParties.value.has(partyName)
+  return collapsedParties.value[partyName] ?? true
 }
 
-// Collapsible checked-in sections state
-const collapsedCheckedInSections = ref<Set<string>>(new Set())
+// Collapsible checked-in sections state (default closed like tasks)
+const collapsedCheckedInSections = ref<Record<string, boolean>>({})
 
 function toggleCheckedInSection(label: string) {
-  if (collapsedCheckedInSections.value.has(label)) {
-    collapsedCheckedInSections.value.delete(label)
-  } else {
-    collapsedCheckedInSections.value.add(label)
+  collapsedCheckedInSections.value = {
+    ...collapsedCheckedInSections.value,
+    [label]: !isCheckedInSectionCollapsed(label),
   }
 }
 
 function isCheckedInSectionCollapsed(label: string): boolean {
-  return collapsedCheckedInSections.value.has(label)
+  return collapsedCheckedInSections.value[label] ?? true
 }
 
 // Checked-In Sections computed
@@ -613,7 +651,7 @@ function getTableLabel(tableId: string | null): string {
 
 <template>
   <div
-    class="guests-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30"
+    class="guests-page-root w-full h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 overflow-hidden bg-bread-50/30"
   >
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
@@ -654,6 +692,26 @@ function getTableLabel(tableId: string | null): string {
             @click="sendInvitesToAllPending"
           >
             Invite All ({{ pendingCount }})
+          </UButton>
+          <UButton
+            icon="i-lucide-mails"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="lg:hidden cursor-pointer font-sans"
+            @click="isBulkInviteOpen = true"
+          >
+            Bulk Invite
+          </UButton>
+          <UButton
+            icon="i-lucide-copy"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="lg:hidden cursor-pointer font-sans"
+            @click="isImportOpen = true"
+          >
+            Import CSV
           </UButton>
           <UButton
             icon="i-lucide-user-plus"
@@ -745,7 +803,7 @@ function getTableLabel(tableId: string | null): string {
 
     <!-- ================= LEFT DIVISION (col-span-1): Navigation & Guest Metrics (Hidden on Mobile) ================= -->
     <aside
-      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
+      class="hidden lg:flex lg:col-span-1 w-full bg-white border-b lg:border-b-0 shadow-xs flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
     >
       <div class="space-y-6">
         <!-- 1. Guest Views (Navigation Buttons - 2x2 Grid) -->
@@ -931,11 +989,72 @@ function getTableLabel(tableId: string | null): string {
 
     <!-- ================= RIGHT DIVISION (col-span-3): Scrollable Guests View ================= -->
     <main
-      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30"
+      class="col-span-1 lg:col-span-3 w-full h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-jam-50/30"
     >
-      <!-- Top Sticky Toolbar -->
+      <!-- Mobile Top Toolbar (< md) -->
       <header
-        class="bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10"
+        class="md:hidden bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-20"
+      >
+        <div class="flex items-center gap-1.5 min-w-0">
+          <USelect
+            v-model="selectedTab"
+            :items="tabButtons"
+            value-key="key"
+            label-key="label"
+            icon="i-lucide-layers"
+            size="sm"
+            class="w-28 sm:w-32 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-red-500 text-white ring-0 hover:bg-red-600',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+          <USelect
+            v-model="rsvpFilter"
+            :items="rsvpFilterOptions"
+            value-key="key"
+            label-key="label"
+            icon="i-lucide-list-filter"
+            size="sm"
+            :disabled="selectedTab !== 'guest-list'"
+            class="w-26 sm:w-28 text-xs font-sans shrink-0 rounded-full"
+            :ui="{
+              base: 'rounded-full bg-red-500 text-white ring-0 hover:bg-red-600 disabled:opacity-50',
+              value: 'text-white',
+              leadingIcon: 'text-white',
+              trailingIcon: 'text-white',
+            }"
+          />
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <UButton
+            :icon="areAllAccordionsCollapsed ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            :title="areAllAccordionsCollapsed ? 'Expand All' : 'Collapse All'"
+            :aria-label="areAllAccordionsCollapsed ? 'Expand All' : 'Collapse All'"
+            :disabled="selectedTab === 'guest-list'"
+            @click="toggleAllJamAccordions"
+          />
+          <UButton
+            icon="i-lucide-search"
+            :color="searchQuery.trim() ? 'red' : 'neutral'"
+            :variant="searchQuery.trim() ? 'soft' : 'outline'"
+            size="sm"
+            class="rounded-full size-9 p-0 justify-center shrink-0 cursor-pointer"
+            aria-label="Search guests"
+            @click="isSearchModalOpen = true"
+          />
+        </div>
+      </header>
+
+      <!-- Tablet & Desktop Top Sticky Toolbar (md+) -->
+      <header
+        class="hidden md:flex bg-white/95 backdrop-blur border-b border-bread-200/80 px-4 sm:px-6 py-3.5 flex-wrap items-center justify-between gap-3 shrink-0 z-10"
       >
         <!-- Mobile Tab Switcher (Visible on mobile/tablet since left sidebar is hidden) -->
         <div class="lg:hidden w-full flex items-center p-1 bg-jam-100/80 border border-bread-200/60 rounded-xl gap-1">
@@ -1002,7 +1121,7 @@ function getTableLabel(tableId: string | null): string {
       </header>
 
       <!-- Scrollable Body -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-0 relative">
+      <div class="flex-1 overflow-y-auto p-4 pb-20 sm:p-6 md:pb-6 space-y-5 min-h-0 relative">
         <!-- Guest List Full Upgrade Notice -->
         <UAlert
           v-if="guestListFull"
@@ -1121,7 +1240,7 @@ function getTableLabel(tableId: string | null): string {
                 :key="guest._id"
                 class="bg-white rounded-2xl border transition-all p-3.5 shadow-2xs relative flex items-start gap-2.5"
                 :class="selectedGuestIds.has(guest._id)
-                  ? 'bg-red-50/50 border-red-300 ring-2 ring-red-400/40 shadow-xs'
+                  ? 'bg-red-50/35 border-red-300/70'
                   : 'border-bread-200/90 hover:border-bread-300'"
               >
                 <!-- Checkbox -->
@@ -1735,10 +1854,10 @@ function getTableLabel(tableId: string | null): string {
     </main>
 
     <!-- ----------------- ADD GUEST MODAL ----------------- -->
-    <UModal v-model:open="isAddGuestModalOpen" title="Add New Guest">
+    <UModal v-model:open="isAddGuestModalOpen" title="Add New Guest" :ui="jamModalUi">
       <template #content>
         <div class="p-4 sm:p-5 space-y-4">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2 sm:gap-3">
             <div>
               <label class="block text-xs font-semibold text-jam-900 mb-1">First Name</label>
               <input
@@ -1769,7 +1888,7 @@ function getTableLabel(tableId: string | null): string {
             />
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-jam-900 mb-1">Party / Group Name</label>
               <input
@@ -1866,10 +1985,10 @@ function getTableLabel(tableId: string | null): string {
     </UModal>
 
     <!-- ----------------- EDIT GUEST MODAL ----------------- -->
-    <UModal v-model:open="isEditGuestModalOpen" title="Edit Guest Details">
+    <UModal v-model:open="isEditGuestModalOpen" title="Edit Guest Details" :ui="jamModalUi">
       <template #content>
         <div class="p-4 sm:p-5 space-y-4">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2 sm:gap-3">
             <div>
               <label class="block text-xs font-semibold text-jam-900 mb-1">First Name</label>
               <input
@@ -1902,7 +2021,7 @@ function getTableLabel(tableId: string | null): string {
             />
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-jam-900 mb-1">Party / Group Name</label>
               <input
@@ -1949,7 +2068,7 @@ function getTableLabel(tableId: string | null): string {
     </UModal>
 
     <!-- ----------------- BULK INVITE MODAL ----------------- -->
-    <UModal v-model:open="isBulkInviteOpen" title="Send Bulk Email Invitations">
+    <UModal v-model:open="isBulkInviteOpen" title="Send Bulk Email Invitations" :ui="jamModalUi">
       <template #content>
         <div class="p-4 sm:p-5">
           <JamBulkInvite
@@ -1961,7 +2080,7 @@ function getTableLabel(tableId: string | null): string {
     </UModal>
 
     <!-- ----------------- IMPORT GUESTS MODAL ----------------- -->
-    <UModal v-model:open="isImportOpen" title="Import Guests from Another Jam">
+    <UModal v-model:open="isImportOpen" title="Import Guests from Another Jam" :ui="jamModalUi">
       <template #content>
         <div class="p-4 sm:p-5">
           <JamGuestImport
@@ -1975,7 +2094,7 @@ function getTableLabel(tableId: string | null): string {
     </UModal>
 
     <!-- ----------------- DELETE CONFIRM MODAL ----------------- -->
-    <UModal v-model:open="isDeleteConfirmOpen" title="Remove Guest">
+    <UModal v-model:open="isDeleteConfirmOpen" title="Remove Guest" :ui="jamCompactModalUi">
       <template #content>
         <div class="p-4 sm:p-5 space-y-3">
           <p class="text-xs sm:text-sm text-jam-800">
@@ -2000,7 +2119,7 @@ function getTableLabel(tableId: string | null): string {
     </UModal>
 
     <!-- ----------------- ADD TO PARTY MODAL ----------------- -->
-    <UModal v-model:open="isAddToPartyModalOpen" title="Add to Party">
+    <UModal v-model:open="isAddToPartyModalOpen" title="Add to Party" :ui="jamCompactModalUi">
       <template #content>
         <div class="p-4 sm:p-5 space-y-4">
           <div>
@@ -2059,6 +2178,62 @@ function getTableLabel(tableId: string | null): string {
             </UButton>
           </div>
         </div>
+      </template>
+    </UModal>
+
+    <!-- Mobile Floating Add Guest Button -->
+    <UButton
+      icon="i-lucide-user-plus"
+      color="red"
+      size="lg"
+      class="md:hidden fixed bottom-5 right-5 z-30 rounded-full size-12 p-0 justify-center shadow-lg cursor-pointer"
+      aria-label="Add new guest"
+      @click="openAddGuestModal"
+    />
+
+    <!-- Mobile Search Modal -->
+    <UModal
+      v-model:open="isSearchModalOpen"
+      title="Search Guests"
+      :ui="{
+        content: 'w-[calc(100vw-2rem)] sm:w-full max-w-sm sm:max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden',
+        header: 'border-b border-bread-200/60 p-4 bg-bread-50/50',
+        body: 'p-4 space-y-3 font-sans',
+        footer: 'px-4 pb-4 pt-0 flex justify-end gap-2 font-sans',
+      }"
+    >
+      <template #body>
+        <UInput
+          v-model="searchQuery"
+          icon="i-lucide-search"
+          type="search"
+          placeholder="Search guests by name, email, party, or table..."
+          autofocus
+          class="w-full"
+        />
+        <p class="text-xs text-muted">
+          {{ filteredGuests.length }} matching guest{{ filteredGuests.length === 1 ? '' : 's' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          v-if="searchQuery.trim()"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="cursor-pointer"
+          @click="searchQuery = ''"
+        >
+          Clear
+        </UButton>
+        <UButton
+          color="red"
+          size="sm"
+          class="cursor-pointer"
+          @click="isSearchModalOpen = false"
+        >
+          Done
+        </UButton>
       </template>
     </UModal>
   </div>

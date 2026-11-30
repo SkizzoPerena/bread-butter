@@ -346,6 +346,8 @@ export interface PublicSeatDetail {
   seatNumber: number | null
   seated: boolean
   checkedInAt: string | null
+  attendanceToken?: string | null
+  attendPath?: string | null
   /** A companion's pass only shows their seat. Replies and seats go through their guest. */
   isCompanion?: boolean
   /** Only on a guest's own pass. Each has a link to their pass, which the guest can share. */

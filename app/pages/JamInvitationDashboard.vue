@@ -708,7 +708,7 @@ async function updateOpenInvite(enabled: boolean) {
     <div
       v-else
       class="w-full items-start"
-      :class="isPublished ? 'flex flex-col' : 'grid grid-cols-1 lg:grid-cols-3 lg:h-[calc(100vh-64px)] lg:overflow-hidden'"
+      :class="isPublished ? 'flex flex-col' : 'grid grid-cols-1 lg:grid-cols-3 lg:h-[calc(100dvh-64px)] lg:overflow-hidden'"
     >
       <!-- LEFT SIDE: Step Navigation Sidebar with Vertical Steps Rail -->
       <UDashboardSidebar
@@ -717,9 +717,9 @@ async function updateOpenInvite(enabled: boolean) {
         :resizable="false"
         :collapsible="false"
         :toggle="false"
-        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-145 sm:h-160 lg:h-[calc(100vh-64px)] z-20"
+        class="col-span-1 lg:col-span-1 w-full rounded-none overflow-hidden flex flex-row lg:sticky lg:top-16 h-[calc(100dvh-64px)] z-20"
         :ui="{
-          root: 'flex! flex-row! w-full! h-145 sm:h-160 lg:h-[calc(100vh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
+          root: 'flex! flex-row! w-full! h-[calc(100dvh-64px)] lg:sticky lg:top-16 bg-white border-r border-toast-200/80 rounded-none z-20 min-h-0 shadow-none overflow-hidden',
           header: 'hidden',
           body: 'p-0 overflow-hidden flex flex-row flex-1 min-h-0 w-full h-full bg-white',
           footer: 'hidden'
@@ -1255,7 +1255,7 @@ async function updateOpenInvite(enabled: boolean) {
         ref="previewPaneRef"
         :class="isPublished
           ? 'max-w-3xl mx-auto w-full p-4 sm:p-6 lg:p-8 flex flex-col gap-4'
-          : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 flex flex-col items-center justify-center lg:h-[calc(100vh-64px)] lg:overflow-hidden'"
+          : 'col-span-1 lg:col-span-2 w-full p-4 sm:p-6 flex flex-col items-center justify-center lg:h-[calc(100dvh-64px)] lg:overflow-hidden'"
       >
         <div v-if="cardUploadFailed" class="w-full flex items-center justify-end px-1 shrink-0">
           <UButton

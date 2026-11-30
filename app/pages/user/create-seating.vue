@@ -284,7 +284,7 @@ async function createFreeJam(details: { packageId: string, name: string, eventTy
       </div>
     </header>
 
-    <!-- Main Content Area: Centered and strictly fitting within 100vh -->
+    <!-- Main Content Area: Centered and strictly fitting within 100dvh -->
     <main class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center min-h-0 py-1.5">
       <div
         v-if="!loading && !seatingPlansEnabled"
@@ -412,7 +412,7 @@ async function createFreeJam(details: { packageId: string, name: string, eventTy
           </div>
         </div>
 
-        <!-- View 2: Gathering Details Form (Compact & Fits 100vh) -->
+        <!-- View 2: Gathering Details Form (Compact & Fits 100dvh) -->
         <div
           v-else
           class="max-w-xl w-full mx-auto my-auto"

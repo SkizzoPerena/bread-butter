@@ -525,7 +525,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
     <!-- Left Side: Inset Floating UDashboardPanel (1 column in 4-column layout) - Desktop Only -->
     <div class="hidden lg:block lg:col-span-1 w-full py-2">
       <UDashboardPanel id="suppliers-categories" :resizable="false"
-        class="bread-container w-full bg-bread-400 text-toast-900 lg:sticky lg:top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-6 sm:p-8 space-y-6 z-30 shadow-md border-none"
+        class="bread-container w-full bg-bread-400 text-toast-900 lg:sticky lg:top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto p-6 sm:p-8 space-y-6 z-30 shadow-md border-none"
         :ui="{ root: 'sticky! top-20 min-h-0 h-auto rounded-xl border-none shadow-md' }">
         <!-- 1. Search Bar on Top -->
         <div>
@@ -645,7 +645,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
 
         <div class="flex items-center gap-2">
           <UButton color="neutral" variant="soft" size="xs"
-            class="text-toast-700 hover:text-toast-900 cursor-pointer hidden sm:inline-flex"
+            class="text-toast-700 hover:text-toast-900 cursor-pointer inline-flex"
             :disabled="isLoading"
             @click="refresh">
             <UIcon name="i-lucide-refresh-cw" :class="['size-3.5 mr-1', isLoading && 'animate-spin']" />
@@ -803,6 +803,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
 
                 <UDropdownMenu
                   :items="getSupplierDropdownItems(bb, bb.categoryTitle, bb.categoryTitle)"
+                  :modal="false"
                   :content="{ align: 'end' }"
                   :ui="supplierDropdownUi"
                 >
@@ -940,6 +941,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
                       <div class="pt-2 mt-2 border-t border-bread-200/80 flex items-center justify-end">
                         <UDropdownMenu
                           :items="getSupplierDropdownItems(vendor, sub.title, cat.title)"
+                          :modal="false"
                           :content="{ align: 'end' }"
                           :ui="supplierDropdownUi"
                         >
@@ -1030,6 +1032,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
                       <div class="pt-2 mt-2 border-t border-bread-200/80 flex items-center justify-end">
                         <UDropdownMenu
                           :items="getSupplierDropdownItems(vendor, sub.title, cat.title)"
+                          :modal="false"
                           :content="{ align: 'end' }"
                           :ui="supplierDropdownUi"
                         >
@@ -1061,6 +1064,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
                       <UDropdownMenu
                         v-if="isSpecialVendor(vendor.name)"
                         :items="getSupplierDropdownItems(vendor, sub.title, cat.title)"
+                        :modal="false"
                         :content="{ align: 'start' }"
                         :ui="supplierDropdownUi"
                       >
@@ -1082,6 +1086,7 @@ function getCategoryTheme(catId: string): CategoryTheme {
                       <UDropdownMenu
                         v-else
                         :items="getSupplierDropdownItems(vendor, sub.title, cat.title)"
+                        :modal="false"
                         :content="{ align: 'start' }"
                         :ui="supplierDropdownUi"
                       >

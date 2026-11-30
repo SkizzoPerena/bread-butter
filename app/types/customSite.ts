@@ -116,6 +116,8 @@ export interface CustomSiteRecord {
   diyComponents?: { id: string; name: string; header: string; content?: string; description?: string }[]
   weddingParty?: CustomSiteWeddingPartyMember[]
   rsvpDeadlineDate?: string | null
+  eventDate?: string | null
+  eventVenue?: string | null
   dressCode?: DressCodeRecord | null
   giftRegistry?: CustomSiteGiftRegistry | null
   /** Present only on the public site, when the Playlists section is on. */

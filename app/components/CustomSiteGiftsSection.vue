@@ -179,7 +179,7 @@ async function copyAccountNumber(accountNumber?: string, bankType?: string, inde
               />
               <span
                 v-if="copiedIndex === index"
-                class="text-[10px] font-sans font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
+                class="text-[10px] font-sans font-bold text-emerald-600 shrink-0"
               >
                 Copied!
               </span>

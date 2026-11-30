@@ -85,6 +85,20 @@
   --color-monochrome-900: oklch(10% 0.0045 219.61);
   --color-monochrome-950: oklch(5% 0.0045 219.61);
 
+  --color-yellow-50: #fffae8;
+  --color-yellow-100: #fff5d1;
+  --color-yellow-200: #ffeca6;
+  --color-yellow-300: #ffe278;
+  --color-yellow-400: #ffd849;
+  --color-yellow: #ffce1b;
+  /* base color */
+  --color-yellow-500: #ffce1b;
+  --color-yellow-600: #cca516;
+  --color-yellow-700: #997c10;
+  --color-yellow-800: #66520b;
+  --color-yellow-900: #332905;
+  --color-yellow-950: #1a1503;
+
 
 
 }

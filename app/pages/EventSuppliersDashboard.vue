@@ -21,7 +21,13 @@ import {
 import { reportApiError } from '~/types/auth'
 import { useEvents } from '~/composables/useEvents'
 import { useSuppliersDirectory } from '~/composables/useSuppliersDirectory'
-import type { SupplierCategory, SupplierTier } from '~/data/suppliersDirectory'
+import {
+  getRequirementTargetTags,
+  resolveSupplierTags,
+  type SupplierCategory,
+  type SupplierTag,
+  type SupplierTier,
+} from '~/data/suppliersDirectory'
 import { EVENT_FEATURE } from '~/utils/eventTierFeatures'
 
 definePageMeta({
@@ -158,6 +164,14 @@ interface DirectoryVendorOption {
   subCategory: string
   category: string
   tier?: SupplierTier
+  matchedTags: SupplierTag[]
+  matchScore: number
+}
+
+const TIER_SORT_WEIGHT: Record<SupplierTier, number> = {
+  'bread-basket': 2,
+  'loaf': 1,
+  'slice': 0,
 }
 
 function filterDirectorySuppliers(
@@ -165,138 +179,50 @@ function filterDirectorySuppliers(
   title?: string,
   categories: SupplierCategory[] = directoryCategories.value
 ): DirectoryVendorOption[] {
-  const titleLower = (title || '').toLowerCase().trim()
-  const typeLower = (type || '').toLowerCase().trim()
-  const matches: DirectoryVendorOption[] = []
-
-  function titleMatches(subTitle: string, catTitle: string): boolean {
-    if (!titleLower) return false
-    const t = titleLower
-    const s = subTitle.toLowerCase()
-    const c = catTitle.toLowerCase()
-
-    if (
-      (t.includes('cater') || t.includes('food') || t.includes('meal') || t.includes('lechon') || t.includes('snack')) &&
-      (s.includes('cater') || s.includes('food') || s.includes('lechon') || s.includes('meal') || s.includes('gelato') || s.includes('ice cream'))
-    ) return true
-
-    if (t.includes('cake') && s.includes('cake')) return true
-
-    if (
-      (t.includes('bar') || t.includes('alcohol') || t.includes('cocktail') || t.includes('beverage') || t.includes('wine')) &&
-      (s.includes('bar') || s.includes('cocktail') || s.includes('wine') || s.includes('spirit') || s.includes('coffee'))
-    ) return true
-
-    if (t.includes('photo') && (s.includes('photo') || s.includes('editorial') || s.includes('booth'))) return true
-    if (t.includes('video') && s.includes('video')) return true
-
-    if (
-      (t.includes('hair') || t.includes('make-up') || t.includes('makeup') || t.includes('hmu') || t.includes('grooming')) &&
-      (s.includes('hair') || s.includes('hmu') || s.includes('grooming'))
-    ) return true
-
-    if (
-      (t.includes('couture') || t.includes('gown') || t.includes('dress') || t.includes('clothing') || t.includes('suit') || t.includes('tailor') || t.includes('barong') || t.includes('tie') || t.includes('shoe') || t.includes('formalwear')) &&
-      (c.includes('formal') || s.includes('couture') || s.includes('tailor') || s.includes('dress') || s.includes('shoe'))
-    ) return true
-
-    if (
-      (t.includes('stylist') || t.includes('styling') || t.includes('decor') || t.includes('backdrop') || t.includes('flower') || t.includes('florist') || t.includes('bouquet')) &&
-      (s.includes('stylist') || s.includes('florist'))
-    ) return true
-
-    if (
-      (t.includes('sound') || t.includes('light') || t.includes('led') || t.includes('truss') || t.includes('projector') || t.includes('screen') || t.includes('wall')) &&
-      (s.includes('sound') || s.includes('light') || s.includes('led'))
-    ) return true
-
-    if (
-      (t.includes('music') || t.includes('musician') || t.includes('band') || t.includes('choir') || t.includes('string') || t.includes('dj')) &&
-      (s.includes('band') || s.includes('choir') || s.includes('string') || s.includes('dj'))
-    ) return true
-
-    if ((t.includes('mc') || t.includes('host') || t.includes('emcee')) && s.includes('host')) return true
-    if (t.includes('dance') && s.includes('dance')) return true
-    if (t.includes('entertainment') && (c.includes('entertainment') || s.includes('booth') || s.includes('game') || s.includes('artist'))) return true
-    if ((t.includes('invitation') || t.includes('print') || t.includes('stationery') || t.includes('calligraph') || t.includes('save the date')) && c.includes('print')) return true
-    if ((t.includes('favor') || t.includes('gift') || t.includes('box') || t.includes('registry') || t.includes('ring') || t.includes('essential')) && c.includes('favor')) return true
-
-    return s.includes(t) || t.includes(s)
+  const { primary, secondary } = getRequirementTargetTags(type, title)
+  if (primary.length === 0 && secondary.length === 0) {
+    return []
   }
 
-  function typeMatches(subTitle: string, catTitle: string): boolean {
-    const s = subTitle.toLowerCase()
-    const c = catTitle.toLowerCase()
-    if (typeLower === 'prenuptial shoot') return c.includes('photo') || c.includes('formal') || s.includes('hair') || s.includes('stylist')
-    if (typeLower === 'preparation') return c.includes('vanity') || c.includes('formal') || c.includes('photo') || c.includes('print') || s.includes('meal') || s.includes('coffee') || s.includes('florist') || s.includes('stylist') || s.includes('essential')
-    if (typeLower === 'ceremony') return s.includes('choir') || s.includes('string') || s.includes('band') || c.includes('styling') || s.includes('print') || s.includes('essential') || c.includes('photo') || s.includes('host')
-    if (typeLower === 'cocktail') return c.includes('food') || s.includes('string') || s.includes('band') || s.includes('dj') || s.includes('game') || c.includes('styling') || s.includes('booth') || s.includes('paint')
-    if (typeLower === 'reception') return c.includes('food') || c.includes('entertainment') || c.includes('styling') || c.includes('photo') || c.includes('favor')
-    if (typeLower === 'after party') return s.includes('band') || s.includes('dj') || s.includes('game') || s.includes('dance') || s.includes('cart') || s.includes('station') || s.includes('bar') || s.includes('spirit') || s.includes('sound') || s.includes('photo')
-    return true
-  }
-
-  if (titleLower) {
-    for (const cat of categories) {
-      for (const sub of cat.subcategories) {
-        if (titleMatches(sub.title, cat.title)) {
-          for (const v of sub.vendors) {
-            matches.push({
-              name: v.name,
-              subCategory: sub.title,
-              category: cat.title,
-              tier: v.tier,
-            })
-          }
-        }
-      }
-    }
-  }
-
-  if (matches.length > 0) {
-    const seen = new Set<string>()
-    return matches.filter((m) => {
-      if (seen.has(m.name)) return false
-      seen.add(m.name)
-      return true
-    })
-  }
+  const primarySet = new Set<SupplierTag>(primary)
+  const secondarySet = new Set<SupplierTag>(secondary)
+  const bestByName = new Map<string, DirectoryVendorOption>()
 
   for (const cat of categories) {
     for (const sub of cat.subcategories) {
-      if (typeMatches(sub.title, cat.title)) {
-        for (const v of sub.vendors) {
-          matches.push({
+      for (const v of sub.vendors) {
+        const vendorTags = resolveSupplierTags(v.name, sub.title, v.tags)
+        const primaryHits = vendorTags.filter((tag) => primarySet.has(tag))
+        const secondaryHits = vendorTags.filter((tag) => secondarySet.has(tag))
+
+        if (primaryHits.length === 0 && secondaryHits.length === 0) {
+          continue
+        }
+
+        const tierWeight = v.tier ? TIER_SORT_WEIGHT[v.tier] : 0
+        const score = primaryHits.length * 10 + secondaryHits.length * 3 + tierWeight
+        const matchedTags = primaryHits.length > 0 ? primaryHits : secondaryHits
+        const key = v.name.trim().toLowerCase()
+        const existing = bestByName.get(key)
+
+        if (!existing || score > existing.matchScore) {
+          bestByName.set(key, {
             name: v.name,
             subCategory: sub.title,
             category: cat.title,
             tier: v.tier,
+            matchedTags,
+            matchScore: score,
           })
         }
       }
     }
   }
 
-  if (matches.length === 0) {
-    for (const cat of categories) {
-      for (const sub of cat.subcategories) {
-        for (const v of sub.vendors) {
-          matches.push({
-            name: v.name,
-            subCategory: sub.title,
-            category: cat.title,
-            tier: v.tier,
-          })
-        }
-      }
-    }
-  }
-
-  const seen = new Set<string>()
-  return matches.filter((m) => {
-    if (seen.has(m.name)) return false
-    seen.add(m.name)
-    return true
+  return Array.from(bestByName.values()).sort((a, b) => {
+    const scoreDiff = b.matchScore - a.matchScore
+    if (scoreDiff !== 0) return scoreDiff
+    return a.name.localeCompare(b.name)
   })
 }
 
@@ -313,11 +239,9 @@ const modalVendorSelectItems = computed(() => {
 
   const list = filterDirectorySuppliers(currentType, currentTitle)
   const items: { label: string; value: string }[] = list.map((v) => ({
-    label: `${v.name} (${v.subCategory})`,
+    label: v.name,
     value: v.name,
   }))
-
-  items.sort((a, b) => a.label.localeCompare(b.label))
 
   if (
     currentVendorName &&
@@ -360,16 +284,6 @@ const modalVendorSelection = computed({
   },
 })
 
-const modalVendorHelpText = computed(() => {
-  const supplier = selectedSupplierForModal.value
-  if (!supplier) return undefined
-  const draft = supplierDrafts.value[supplier._id]
-  const type = draft?.supplierType || supplier.supplierType
-  const title = supplier.supplierTitle
-  const count = Math.max(0, modalVendorSelectItems.value.length - 1)
-  return `${count} existing suppliers available for ${title ? `${title} (${type})` : type}`
-})
-
 const newVendorSelectItems = computed(() => {
   const currentType = newSupplierForm.value.supplierType
   const currentTitle = newSupplierForm.value.supplierTitle
@@ -377,11 +291,9 @@ const newVendorSelectItems = computed(() => {
 
   const list = filterDirectorySuppliers(currentType, currentTitle)
   const items: { label: string; value: string }[] = list.map((v) => ({
-    label: `${v.name} (${v.subCategory})`,
+    label: v.name,
     value: v.name,
   }))
-
-  items.sort((a, b) => a.label.localeCompare(b.label))
 
   if (
     currentVendorName &&
@@ -419,13 +331,6 @@ const newVendorSelection = computed({
       }
     }
   },
-})
-
-const newVendorHelpText = computed(() => {
-  const type = newSupplierForm.value.supplierType
-  const title = newSupplierForm.value.supplierTitle.trim()
-  const count = Math.max(0, newVendorSelectItems.value.length - 1)
-  return `${count} existing suppliers available for ${title ? `${title} (${type})` : type}`
 })
 
 function toBalanceAmount(value: unknown): number {
@@ -698,6 +603,18 @@ async function saveSupplier(supplierId: string) {
   }
 }
 
+const isModalSaveDisabled = computed(() => {
+  if (mutationsDisabled.value || isSubmitting.value) return true
+  const s = selectedSupplierForModal.value
+  if (!s) return true
+  const draft = supplierDrafts.value[s._id]
+  if (!draft) return true
+  const hasCategory = Boolean((draft.supplierType || '').trim())
+  const vendor = (draft.vendorName || '').trim()
+  const hasVendorName = Boolean(vendor && vendor !== 'Assigned')
+  return !hasCategory && !hasVendorName
+})
+
 function openSupplierModal(supplier: SupplierRecord, mode: 'assign' | 'edit') {
   selectedSupplierForModal.value = supplier
   modalMode.value = mode
@@ -866,7 +783,7 @@ watch(eventId, async () => {
 
 <template>
   <div
-    class="suppliers-page-root w-full min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30"
+    class="suppliers-page-root w-full min-h-[calc(100dvh-64px)] lg:h-[calc(100dvh-64px)] grid grid-cols-1 lg:grid-cols-4 lg:overflow-hidden bg-bread-50/30"
   >
     <!-- Navbar Teleport Actions -->
     <ClientOnly>
@@ -924,7 +841,7 @@ watch(eventId, async () => {
 
     <!-- ================= LEFT DIVISION (col-span-1): Event Details & Budget Overview ================= -->
     <aside
-      class="col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
+      class="col-span-1 lg:col-span-1 w-full bg-white border-b lg:border-b-0 lg:border-r border-bread-200/80 shadow-xs flex flex-col justify-between lg:sticky lg:top-16 lg:h-[calc(100dvh-64px)] z-20 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-6"
     >
       <div class="space-y-6">
         <!-- 1. Event Details -->
@@ -1057,7 +974,7 @@ watch(eventId, async () => {
 
     <!-- ================= RIGHT DIVISION (col-span-3): Scrollable Suppliers View ================= -->
     <main
-      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100vh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30"
+      class="col-span-1 lg:col-span-3 w-full h-full lg:h-[calc(100dvh-64px)] flex flex-col min-h-0 overflow-hidden bg-toast-50/30"
     >
       <!-- Top Sticky Toolbar with UTabs and Search -->
       <header
@@ -1388,7 +1305,7 @@ watch(eventId, async () => {
             <UFormField
               label="Category"
               :name="`${selectedSupplierForModal._id}-modal-type`"
-              class="col-span-1"
+              class="col-span-2"
             >
               <USelect
                 v-model="supplierDrafts[selectedSupplierForModal._id]!.supplierType"
@@ -1401,8 +1318,7 @@ watch(eventId, async () => {
             <UFormField
               label="Vendor name"
               :name="`${selectedSupplierForModal._id}-modal-vendor`"
-              :help="modalVendorHelpText"
-              class="col-span-3"
+              class="col-span-2"
             >
               <div class="space-y-1.5">
                 <div class="flex items-center gap-1.5">
@@ -1518,7 +1434,7 @@ watch(eventId, async () => {
                 :label="modalMode === 'assign' ? 'Save & Assign' : 'Save Changes'"
                 color="fuchsia"
                 :loading="isSavingSupplier(selectedSupplierForModal._id)"
-                :disabled="mutationsDisabled || isSubmitting"
+                :disabled="isModalSaveDisabled"
                 @click="handleSaveSupplierModal"
               />
             </div>
@@ -1591,7 +1507,6 @@ watch(eventId, async () => {
           <UFormField
             label="Vendor name"
             name="new-vendor-name"
-            :help="newVendorHelpText"
             class="col-span-4"
           >
             <div class="space-y-1.5">
