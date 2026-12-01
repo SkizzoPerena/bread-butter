@@ -77,6 +77,11 @@ const { data: initialSiteData } = await useAsyncData<InitialSiteFetchResult>(
   }
 )
 
+// A missing site renders our own page, not a Nuxt error, but still answers with a real 404.
+if (import.meta.server && initialSiteData.value?.kind === 'not-found') {
+  setResponseStatus(404)
+}
+
 const pageState = ref<PageState>(
   import.meta.server
     ? (initialSiteData.value?.kind ?? 'not-found')
@@ -135,9 +140,11 @@ async function preloadSiteAssets(site: ReturnType<typeof customSiteToViewModel> 
 }
 
 const previewImage = computed(() => resolveSitePreviewImage(siteRecord.value))
-const pageTitle = computed(() =>
-  siteRecord.value?.title ? `${siteRecord.value.title} | Bread + Butter` : 'Event Website'
-)
+const isNotFound = computed(() => pageState.value === 'not-found')
+const pageTitle = computed(() => {
+  if (isNotFound.value) return 'Website not found | Bread + Butter'
+  return siteRecord.value?.title ? `${siteRecord.value.title} | Bread + Butter` : 'Event Website'
+})
 const pageDescription = computed(() =>
   siteRecord.value?.subtitle || 'Welcome to our website.'
 )
@@ -147,6 +154,7 @@ useHead(() => ({
 }))
 
 useSeoMeta({
+  robots: () => (isNotFound.value ? 'noindex, nofollow' : undefined),
   description: pageDescription,
   ogTitle: () => siteRecord.value?.title || 'Bread + Butter Event Website',
   ogDescription: pageDescription,
@@ -341,18 +349,7 @@ watch(siteName, () => {
       </div>
     </div>
 
-    <div
-      v-else-if="pageState === 'not-found'"
-      class="flex min-h-screen items-center justify-center px-6"
-    >
-      <div class="max-w-md text-center space-y-3">
-        <UIcon name="i-lucide-search-x" class="mx-auto size-10 text-muted" />
-        <p class="text-xl font-semibold text-highlighted">Site not found</p>
-        <p class="text-sm text-muted">
-          We could not find a website at this address.
-        </p>
-      </div>
-    </div>
+    <WebsiteNotFound v-else-if="pageState === 'not-found'" :site-name="siteName" />
 
     <div
       v-else-if="pageState === 'unavailable'"
