@@ -20,10 +20,10 @@ export function usePaymentProofForm() {
   }
 
   function processFile(file: File) {
-    if (!file.type.startsWith('image/')) {
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
       toast.add({
         title: 'Invalid File',
-        description: 'Please upload an image file (PNG, JPG, WEBP).',
+        description: 'Please upload an image file (PNG or JPG).',
         color: 'error',
       })
       return

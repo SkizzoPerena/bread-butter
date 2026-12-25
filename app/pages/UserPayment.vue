@@ -9,6 +9,7 @@ import { usePaymongoActivation } from '~/composables/usePaymongoActivation'
 import { usePayMongoCheckout } from '~/composables/usePayMongoCheckout'
 import { getApiErrorMessage, reportApiError } from '~/types/auth'
 import type { EventRecord } from '~/types/event'
+import { getDeniedPaymentNotice } from '~/types/payment'
 import { EVENT_TYPE_OPTIONS, mapApiToEventTypeLabel } from '~/types/event'
 import { hasVoucherCode, normalizeVoucherCode } from '~/utils/referralCode'
 import {
@@ -16,7 +17,7 @@ import {
   PROMO_DISCOUNT_PERCENT,
   percentOf,
 } from '~/utils/pricing'
-import { resolveEventDashboardPath } from '~/utils/eventTierFeatures'
+import { getPackageSlugFromTier, resolveEventDashboardPath, resolveEventTierCode } from '~/utils/eventTierFeatures'
 import {
   getProofSubmitPayload,
   type PaymentProofPanelExpose,
@@ -53,7 +54,13 @@ const existingEventId = computed(() =>
     : ''
 )
 
+const hasExistingEvent = computed(() => /^[0-9a-fA-F]{24}$/.test(existingEventId.value))
+
 const loadedEvent = ref<EventRecord | null>(null)
+const deniedPayment = computed(() => getDeniedPaymentNotice(loadedEvent.value))
+
+/** What a created event still owes, as the server worked it out. Its plan and discounts are fixed. */
+const eventSummary = computed(() => loadedEvent.value?.paymentSummary ?? null)
 
 const customEventOverrides = ref<{
   package?: string
@@ -66,6 +73,9 @@ const customEventOverrides = ref<{
 } | null>(null)
 
 const selectedPkgId = computed(() => {
+  if (loadedEvent.value) {
+    return getPackageSlugFromTier(resolveEventTierCode(loadedEvent.value))
+  }
   if (customEventOverrides.value?.package) {
     return customEventOverrides.value.package
   }
@@ -101,7 +111,7 @@ const eventDate = computed(() => {
     return customEventOverrides.value.eventDate
   }
   if (typeof route.query.eventDate === 'string' && route.query.eventDate.trim()) {
-    return route.query.eventDate.trim()
+    return route.query.eventDate.trim().slice(0, 10)
   }
   return loadedEvent.value?.eventDate ? String(loadedEvent.value.eventDate).slice(0, 10) : ''
 })
@@ -159,30 +169,6 @@ const description = computed(() => {
   if (name) return `${name} celebration`
   return 'Event celebration'
 })
-
-const packageChoices = [
-  {
-    id: 'bread',
-    title: 'Bread',
-    description: 'Essential tools for your website and guests.',
-    price: 'P10,000',
-    discount: 'P5,000',
-  },
-  {
-    id: 'butter',
-    title: 'Butter',
-    description: 'Advanced planning tools and supplier management.',
-    price: 'P15,000',
-    discount: 'P7,500',
-  },
-  {
-    id: 'bread-butter',
-    title: 'Bread + Butter',
-    description: 'The ultimate package with full collaborator access.',
-    price: 'P20,000',
-    discount: 'P10,000',
-  },
-]
 
 const eventTypeOptions = EVENT_TYPE_OPTIONS
 
@@ -319,35 +305,32 @@ function saveEventDetails() {
     voucherCode.value = ''
   }
 
-  syncTierBaseFee()
-
   isEditModalOpen.value = false
   toast.add({
     title: 'Event updated',
-    description: 'Event details and order summary have been updated.',
+    description: hasExistingEvent.value
+      ? 'Your changes will be saved when you submit your payment.'
+      : 'Event details and order summary have been updated.',
     color: 'success',
   })
 }
 
-const packagesMap: Record<string, { title: string; price: string; discountPrice: string; description: string; baseFeePhp: number }> = {
+const packagesMap: Record<string, { title: string; price: string; description: string; baseFeePhp: number }> = {
   bread: {
     title: 'Bread',
     price: 'P10,000',
-    discountPrice: 'P5,000',
     description: 'Essential tools for your website and guests.',
     baseFeePhp: 5000
   },
   butter: {
     title: 'Butter',
     price: 'P15,000',
-    discountPrice: 'P7,500',
     description: 'Advanced planning tools and supplier management.',
-    baseFeePhp: 7500
+    baseFeePhp: 7000
   },
   'bread-butter': {
     title: 'Bread + Butter',
     price: 'P20,000',
-    discountPrice: 'P10,000',
     description: 'The ultimate package with full collaborator access.',
     baseFeePhp: 10000
   }
@@ -356,30 +339,31 @@ const packagesMap: Record<string, { title: string; price: string; discountPrice:
 const defaultPackage = {
   title: 'Bread + Butter',
   price: 'P20,000',
-  discountPrice: 'P10,000',
   description: 'The ultimate package with full collaborator access.',
   baseFeePhp: 10000
 }
 
 const currentPackage = computed(() => packagesMap[selectedPkgId.value] ?? defaultPackage)
-const tierBaseFeePhp = ref<number | null>(null)
 const cachedTiers = ref<{ code: string; pricePhp?: number; isEnabled?: boolean }[]>([])
 
-function syncTierBaseFee() {
-  const tierCode = resolvePackageTierCode(selectedPkgId.value)
-  const match = cachedTiers.value.find(tier => tier.code === tierCode && tier.isEnabled !== false)
-  if (typeof match?.pricePhp === 'number' && match.pricePhp > 0) {
-    tierBaseFeePhp.value = match.pricePhp
-  } else {
-    tierBaseFeePhp.value = null
-  }
+/** The live price of a package, or its usual price until the live ones have loaded. */
+function packagePricePhp(packageId: string): number {
+  const tierCode = resolvePackageTierCode(packageId)
+  const live = cachedTiers.value.find(tier => tier.code === tierCode && tier.isEnabled !== false)?.pricePhp
+  return live || (packagesMap[packageId] ?? defaultPackage).baseFeePhp
 }
 
-watch(selectedPkgId, () => {
-  syncTierBaseFee()
-})
+const packageChoices = computed(() =>
+  Object.entries(packagesMap).map(([id, { title, description, price }]) => ({
+    id,
+    title,
+    description,
+    price,
+    discount: formatPhp(packagePricePhp(id)),
+  })),
+)
 
-const baseFeePhp = computed(() => tierBaseFeePhp.value ?? currentPackage.value.baseFeePhp)
+const baseFeePhp = computed(() => packagePricePhp(selectedPkgId.value))
 
 const isProcessing = ref(false)
 const voucherCode = ref('')
@@ -433,7 +417,11 @@ const appliedDiscountPhp = computed(() =>
 const discountedSubtotalPhp = computed(() =>
   Math.max(0, baseFeePhp.value - appliedDiscountPhp.value),
 )
-const amountDuePhp = computed(() => discountedSubtotalPhp.value)
+const amountDuePhp = computed(() => eventSummary.value?.balanceDue ?? discountedSubtotalPhp.value)
+/** Without the event there is no telling what it owes, so nothing can be paid yet. */
+const isAmountUnknown = computed(
+  () => !isUiOnlyMode.value && hasExistingEvent.value && !loadedEvent.value,
+)
 
 function resetVoucherValidation() {
   voucherStatus.value = 'idle'
@@ -482,28 +470,26 @@ onMounted(async () => {
     return
   }
 
-  if (existingEventId.value && /^[0-9a-fA-F]{24}$/.test(existingEventId.value)) {
+  if (hasExistingEvent.value) {
     try {
-      const detail = await fetchEvent(existingEventId.value)
+      const detail = await fetchEvent(existingEventId.value, true)
       if (detail?.event) {
         loadedEvent.value = detail.event
       }
     } catch (err) {
-      console.warn('Could not load existing event detail:', err)
+      reportApiError(toast, { title: 'Could not load your event', error: err })
     }
   }
 
-  try {
-    const [account, tiers] = await Promise.all([
-      fetchAccount(),
-      fetchAvailablePriceTiers()
-    ])
-    referralDiscountEligible.value = account.referralDiscountEligible === true
-    cachedTiers.value = tiers
-    syncTierBaseFee()
-  } catch {
-    referralDiscountEligible.value = false
-  }
+  // Loaded separately, so a failed account request can't hide the live prices.
+  await Promise.all([
+    fetchAccount()
+      .then((account) => { referralDiscountEligible.value = account?.referralDiscountEligible === true })
+      .catch(() => { referralDiscountEligible.value = false }),
+    fetchAvailablePriceTiers()
+      .then((tiers) => { cachedTiers.value = tiers })
+      .catch(() => {}),
+  ])
 
   if (route.query.cancelled === '1') {
     toast.add({
@@ -571,7 +557,7 @@ async function submitPayment() {
     }
 
     const normalizedVoucher = normalizeVoucherCode(voucherCode.value)
-    if (isBreadButterPackage.value && hasVoucherCode(normalizedVoucher)) {
+    if (!hasExistingEvent.value && isBreadButterPackage.value && hasVoucherCode(normalizedVoucher)) {
       if (voucherStatus.value !== 'valid') {
         await validateEnteredVoucher()
       }
@@ -586,12 +572,11 @@ async function submitPayment() {
     }
 
     const targetEventId = existingEventId.value
-    const hasExistingEvent = Boolean(targetEventId && /^[0-9a-fA-F]{24}$/.test(targetEventId))
     const paymentProvider = isPaymongoActivated.value ? 'PAYMONGO' : 'MANUAL'
 
     let created: any = null
 
-    if (hasExistingEvent) {
+    if (hasExistingEvent.value) {
       // The event already has a price tier. Do not resolve the checkout slug
       // (a tier code such as BREAD is not a package slug).
       // Ensure existing event details are updated on the API
@@ -814,7 +799,10 @@ async function submitPayment() {
               <p class="text-xs text-toast-800 leading-snug">{{ currentPackage.description }}</p>
             </div>
 
-            <div v-if="isBreadButterPackage" class="space-y-1.5">
+            <p v-if="hasExistingEvent" class="text-[10px] text-toast-700 italic leading-snug">
+              The package and discounts were set when this event was created.
+            </p>
+            <div v-else-if="isBreadButterPackage" class="space-y-1.5">
               <label class="text-[10px] text-toast-600 font-bold uppercase tracking-wider">
                 Partner promo code
               </label>
@@ -836,7 +824,24 @@ async function submitPayment() {
             </p>
 
             <!-- Price breakdown -->
-            <div class="space-y-1.5 pt-1.5 text-xs border-t border-toast-600/20">
+            <div v-if="isAmountUnknown" class="pt-1.5 text-xs text-toast-700 border-t border-toast-600/20">
+              Checking your balance…
+            </div>
+            <div v-else-if="eventSummary" class="space-y-1.5 pt-1.5 text-xs border-t border-toast-600/20">
+              <div class="flex justify-between text-toast-700">
+                <span>Event fee</span>
+                <span class="font-semibold text-toast-900">{{ formatPhp(eventSummary.fee) }}</span>
+              </div>
+              <div v-if="eventSummary.totalReceived > 0" class="flex justify-between text-green-800">
+                <span>Already paid</span>
+                <span class="font-semibold">-{{ formatPhp(eventSummary.totalReceived) }}</span>
+              </div>
+              <div class="flex justify-between font-bold text-toast-900 text-sm">
+                <span>Amount due</span>
+                <span class="text-toast-700 font-serif text-lg">{{ formatPhp(amountDuePhp) }}</span>
+              </div>
+            </div>
+            <div v-else class="space-y-1.5 pt-1.5 text-xs border-t border-toast-600/20">
               <div class="flex justify-between text-toast-700">
                 <span>Standard Rate</span>
                 <span class="line-through">{{ currentPackage.price }}</span>
@@ -864,10 +869,14 @@ async function submitPayment() {
           </div>
         </div>
 
-        <div class="md:col-span-7">
+        <div class="md:col-span-7 space-y-4">
+          <UAlert v-if="deniedPayment" color="error" variant="solid" icon="i-lucide-circle-alert"
+            :title="deniedPayment.title" :description="deniedPayment.description" />
           <PaymentCheckoutPanel v-if="isPaymongoActivated" :amount-due="amountDuePhp" :loading="isProcessing"
+            :disabled="isAmountUnknown"
             @submit="submitPayment" />
           <PaymentProofPanel v-else ref="proofPanel" :amount-due="amountDuePhp" :loading="isProcessing"
+            :disabled="isAmountUnknown"
             @submit="submitPayment" />
         </div>
 
@@ -886,10 +895,10 @@ async function submitPayment() {
           <div class="flex items-center justify-between border-b border-toast-200/60 pb-3">
             <div>
               <h3 class="text-xl font-serif font-bold text-toast-900">
-                Edit Event & Package
+                {{ hasExistingEvent ? 'Edit Event' : 'Edit Event & Package' }}
               </h3>
               <p class="text-xs text-toast-600">
-                Update your event details or choose a different package.
+                {{ hasExistingEvent ? 'Update your event details.' : 'Update your event details or choose a different package.' }}
               </p>
             </div>
             <button
@@ -904,7 +913,7 @@ async function submitPayment() {
 
           <div class="space-y-4">
             <!-- Package Selection (sans features list) -->
-            <div class="space-y-1.5">
+            <div v-if="!hasExistingEvent" class="space-y-1.5">
               <label class="text-xs font-bold text-toast-700 uppercase tracking-wider block">
                 Package Choice
               </label>
