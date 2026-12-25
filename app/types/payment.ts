@@ -250,6 +250,18 @@ export function needsPaymentSubmission(event?: EventPaymentContext | null): bool
   return true
 }
 
+/** Why the last payment didn't go through, or null when there is nothing to tell the customer. */
+export function getDeniedPaymentNotice(
+  event?: EventPaymentContext | null,
+): { title: string, description: string } | null {
+  const payment = event?.latestPayment
+  if (payment?.status !== 'DENIED' || !payment.denialReason) return null
+  return {
+    title: payment.provider === 'PAYMONGO' ? 'Your last checkout was closed' : 'Previous payment was denied',
+    description: payment.denialReason,
+  }
+}
+
 export function isPaymentPendingReview(latestPayment?: PaymentRecord | null): boolean {
   return latestPayment?.status === 'PENDING'
 }

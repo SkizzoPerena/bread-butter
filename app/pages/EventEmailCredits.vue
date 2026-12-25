@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EventRecord } from '~/types/event'
 import type { EmailCreditPackage } from '~/types/upgrade'
-import { isEmailCreditPurchasePending } from '~/types/payment'
+import { getPendingPayment, isEmailCreditPurchasePending } from '~/types/payment'
 import { reportApiError } from '~/types/auth'
 import { formatPhp } from '~/utils/tierUpgradeFeatures'
 import { resolveEventDashboardPath } from '~/utils/eventTierFeatures'
@@ -24,6 +24,7 @@ const toast = useToast()
 const route = useRoute()
 const { fetchEvent, getCachedEvent } = useEvents()
 const { getEmailCreditPackages, createEmailCreditCheckoutSession, submitEmailCreditPayment } = useUpgrade()
+const { cancelCheckout } = usePayments()
 const { isUiOnlyMode, loadPageData } = useApiMode()
 const { isPaymongoActivated } = usePaymongoActivation()
 const { getOrCreateIdempotencyKey, rememberCheckoutIds, redirectToCheckout } = usePayMongoCheckout()
@@ -43,27 +44,31 @@ const packages = ref<EmailCreditPackage[]>([])
 const selectedPackage = ref<EmailCreditPackage | null>(null)
 const isLoading = ref(true)
 const isSubmitting = ref(false)
+const isCancelling = ref(false)
 
 const hasPendingEmailCreditPayment = computed(() =>
   isEmailCreditPurchasePending(eventRecord.value),
 )
 
-const isPaymongoPending = computed(() => {
-  const pending = eventRecord.value?.pendingPayment
-  const latest = eventRecord.value?.latestPayment
-  if (pending?.provider === 'PAYMONGO' && pending.type === 'EMAIL_CREDIT_PURCHASE') {
-    return true
-  }
-  return latest?.provider === 'PAYMONGO'
-    && latest?.type === 'EMAIL_CREDIT_PURCHASE'
-    && latest?.status === 'PENDING'
+/** The PayMongo checkout the customer started and hasn't paid yet. */
+const openCheckout = computed(() => {
+  const pending = getPendingPayment(eventRecord.value)
+  return pending?.type === 'EMAIL_CREDIT_PURCHASE' && pending.provider === 'PAYMONGO' ? pending : null
 })
+const openCheckoutPackage = computed(() => {
+  const pending = openCheckout.value
+  if (!pending || !('emailCreditPackageId' in pending)) return null
+  return packages.value.find((pkg) => pkg._id === pending.emailCreditPackageId) ?? null
+})
+
+/** Only a proof waiting for review blocks a purchase. Choosing a package replaces an open checkout. */
+const isPurchaseBlocked = computed(() => hasPendingEmailCreditPayment.value && !openCheckout.value)
 
 const usePaymongoCheckout = computed(() => isPaymongoActivated.value)
 
 const pendingEmailCreditMessage = computed(() =>
-  isPaymongoPending.value
-    ? 'Your email credit checkout is still open. Continue to PayMongo to complete payment.'
+  openCheckout.value
+    ? 'Your email credit checkout is still open. Finish paying, cancel it, or choose another package to replace it.'
     : 'Your email credit payment is pending admin review. You cannot buy more credits until it is verified.',
 )
 
@@ -87,7 +92,7 @@ async function loadPage() {
   isLoading.value = true
   try {
     const [eventResponse, packagesResponse] = await Promise.all([
-      fetchEvent(id),
+      fetchEvent(id, true),
       getEmailCreditPackages(),
     ])
 
@@ -109,7 +114,7 @@ async function loadPage() {
 }
 
 function selectPackage(pkg: EmailCreditPackage) {
-  if (hasPendingEmailCreditPayment.value) return
+  if (isPurchaseBlocked.value) return
   selectedPackage.value = pkg
   currentStep.value = 'pay'
 }
@@ -125,7 +130,7 @@ async function submitCreditPayment() {
 
   if (!id || !pkg) return
 
-  if (hasPendingEmailCreditPayment.value && !isPaymongoPending.value) {
+  if (isPurchaseBlocked.value) {
     toast.add({
       title: 'Email credit payment pending review',
       description: pendingEmailCreditMessage.value,
@@ -199,6 +204,26 @@ async function submitCreditPayment() {
   }
 }
 
+async function continueOpenCheckout() {
+  if (!openCheckoutPackage.value) return
+  selectPackage(openCheckoutPackage.value)
+  await submitCreditPayment()
+}
+
+async function cancelOpenCheckout() {
+  if (!openCheckout.value) return
+  isCancelling.value = true
+  try {
+    await cancelCheckout(openCheckout.value._id)
+    toast.add({ title: 'Checkout cancelled', description: 'No charge was made.', color: 'success' })
+  } catch (error) {
+    reportApiError(toast, { title: 'Could not cancel checkout', error })
+  } finally {
+    isCancelling.value = false
+  }
+  await loadPage()
+}
+
 onMounted(() => {
   if (route.query.cancelled === '1') {
     toast.add({
@@ -227,9 +252,31 @@ onMounted(() => {
         color="warning"
         variant="subtle"
         icon="i-lucide-clock"
-        title="Email credit payment pending verification"
+        :title="openCheckout ? 'Checkout not finished' : 'Email credit payment pending verification'"
         :description="pendingEmailCreditMessage"
       />
+
+      <div v-if="openCheckout && currentStep === 'select'" class="flex flex-wrap justify-center gap-2">
+        <UButton
+          v-if="usePaymongoCheckout && openCheckoutPackage"
+          color="primary"
+          class="bg-toast-600 hover:bg-toast-700 text-white font-bold"
+          :loading="isSubmitting"
+          :disabled="isCancelling"
+          @click="continueOpenCheckout"
+        >
+          Continue to checkout
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          :loading="isCancelling"
+          :disabled="isSubmitting"
+          @click="cancelOpenCheckout"
+        >
+          Cancel checkout
+        </UButton>
+      </div>
 
       <div v-if="remainingEmails != null" class="flex justify-center">
         <UBadge color="violet" variant="subtle" size="lg">
@@ -264,7 +311,7 @@ onMounted(() => {
             v-for="pkg in packages"
             :key="pkg._id"
             class="white-bread-container transition-all"
-            :class="hasPendingEmailCreditPayment
+            :class="isPurchaseBlocked
               ? 'opacity-60'
               : 'cursor-pointer hover:ring-2 hover:ring-violet-500/40'"
             @click="selectPackage(pkg)"
@@ -278,9 +325,9 @@ onMounted(() => {
                 block
                 color="primary"
                 class="bg-toast-600 hover:bg-toast-700 text-white font-bold"
-                :disabled="hasPendingEmailCreditPayment"
+                :disabled="isPurchaseBlocked"
               >
-                {{ hasPendingEmailCreditPayment ? 'Purchase pending' : 'Select Package' }}
+                {{ isPurchaseBlocked ? 'Purchase pending' : 'Select Package' }}
               </UButton>
             </div>
           </UPageCard>
@@ -327,7 +374,7 @@ onMounted(() => {
               v-if="usePaymongoCheckout"
               :amount-due="selectedPackage.pricePhp"
               :loading="isSubmitting"
-              :disabled="hasPendingEmailCreditPayment && !isPaymongoPending"
+              :disabled="isPurchaseBlocked"
               @submit="submitCreditPayment"
             />
             <PaymentProofPanel
@@ -335,7 +382,7 @@ onMounted(() => {
               ref="proofPanel"
               :amount-due="selectedPackage.pricePhp"
               :loading="isSubmitting"
-              :disabled="hasPendingEmailCreditPayment && !isPaymongoPending"
+              :disabled="isPurchaseBlocked"
               @submit="submitCreditPayment"
             />
           </div>

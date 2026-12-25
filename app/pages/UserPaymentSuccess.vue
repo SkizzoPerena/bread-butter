@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PaymentRecord } from '~/types/payment'
 import { formatPaymentPurpose } from '~/types/payment'
 import { reportApiError } from '~/types/auth'
 import { formatPhp } from '~/utils/tierUpgradeFeatures'
@@ -48,6 +49,21 @@ function dashboardPathForType() {
   return resolveEventDashboardPath(cached)
 }
 
+function refId(value?: string | { _id: string } | null) {
+  return (typeof value === 'object' ? value?._id : value) || ''
+}
+
+/** The scope the page that started this checkout stored its key under. */
+function checkoutKeyScope(payment: PaymentRecord) {
+  if (payment.type === 'TIER_UPGRADE') {
+    return `upgrade:${eventId.value}:${refId(payment.upgrade?.targetTierId)}`
+  }
+  if (payment.type === 'EMAIL_CREDIT_PURCHASE') {
+    return `email-credits:${eventId.value}:${refId(payment.upgrade?.emailCreditPackageId)}`
+  }
+  return `event-fee:${eventId.value}`
+}
+
 async function pollCheckout() {
   const id = checkoutLookupId.value
   if (!id) {
@@ -82,7 +98,7 @@ async function pollCheckout() {
 
       if (payment?.status === 'APPROVED') {
         status.value = 'approved'
-        clearIdempotencyKey(`event-fee:${eventId.value}`)
+        clearIdempotencyKey(checkoutKeyScope(payment))
         return
       }
     } catch (error) {

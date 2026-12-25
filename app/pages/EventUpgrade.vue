@@ -26,6 +26,7 @@ const toast = useToast()
 const route = useRoute()
 const { fetchEvent } = useEvents()
 const { getTierUpgradeOptions, createTierUpgradeCheckoutSession, submitTierUpgradePayment } = useUpgrade()
+const { cancelCheckout } = usePayments()
 const { isUiOnlyMode, loadPageData } = useApiMode()
 const { isPaymongoActivated } = usePaymongoActivation()
 const { getOrCreateIdempotencyKey, rememberCheckoutIds, redirectToCheckout } = usePayMongoCheckout()
@@ -49,6 +50,7 @@ const pendingUpgrade = ref<PendingUpgradeInfo | null>(null)
 const selectedUpgrade = ref<TierUpgradeOption | null>(null)
 const isLoading = ref(true)
 const isSubmitting = ref(false)
+const isCancelling = ref(false)
 
 const isPaymongoPending = computed(() => pendingUpgrade.value?.provider === 'PAYMONGO')
 
@@ -64,6 +66,9 @@ const hasPendingUpgrade = computed(() =>
   Boolean(pendingUpgrade.value) || paymentPendingReview.value,
 )
 
+/** Only a proof waiting for review blocks an upgrade. Choosing a plan replaces an open checkout. */
+const isUpgradeBlocked = computed(() => hasPendingUpgrade.value && !isPaymongoPending.value)
+
 const pendingUpgradeTargetName = computed(() =>
   pendingUpgrade.value?.targetTierName
   ?? getPendingUpgradeTargetName(eventRecord.value)
@@ -72,7 +77,7 @@ const pendingUpgradeTargetName = computed(() =>
 
 const pendingUpgradeMessage = computed(() => {
   if (isPaymongoPending.value) {
-    return `Your upgrade to ${pendingUpgradeTargetName.value} checkout is still open. Continue to PayMongo to complete payment.`
+    return `Your upgrade to ${pendingUpgradeTargetName.value} is waiting for your payment. Finish paying, cancel it, or choose another plan to replace it.`
   }
   return `Your upgrade to ${pendingUpgradeTargetName.value} is pending admin review. You cannot submit another upgrade until it is verified.`
 })
@@ -155,13 +160,13 @@ async function loadPage() {
 }
 
 function selectUpgrade(option: TierUpgradeOption) {
-  if (hasPendingUpgrade.value) return
+  if (isUpgradeBlocked.value) return
   selectedUpgrade.value = option
   currentStep.value = 'pay'
 }
 
 function selectUpgradeFromPlan(plan: PlanCatalogEntry) {
-  if (!plan.eligible || hasPendingUpgrade.value) return
+  if (!plan.eligible || isUpgradeBlocked.value) return
   const match = upgradeOptions.value.find((option) => option.targetTierId === plan.tierId)
   if (match) selectUpgrade(match)
 }
@@ -177,7 +182,7 @@ async function submitUpgradePayment() {
 
   if (!id || !upgrade) return
 
-  if (hasPendingUpgrade.value && !isPaymongoPending.value) {
+  if (isUpgradeBlocked.value) {
     toast.add({
       title: 'Upgrade pending review',
       description: pendingUpgradeMessage.value,
@@ -273,6 +278,20 @@ async function continuePendingCheckout() {
   await submitUpgradePayment()
 }
 
+async function cancelPendingCheckout() {
+  if (!pendingUpgrade.value) return
+  isCancelling.value = true
+  try {
+    await cancelCheckout(pendingUpgrade.value._id)
+    toast.add({ title: 'Checkout cancelled', description: 'No charge was made.', color: 'success' })
+  } catch (error) {
+    reportApiError(toast, { title: 'Could not cancel checkout', error })
+  } finally {
+    isCancelling.value = false
+  }
+  await loadPage()
+}
+
 onMounted(() => {
   if (route.query.cancelled === '1') {
     toast.add({
@@ -301,7 +320,7 @@ onMounted(() => {
         color="warning"
         variant="subtle"
         icon="i-lucide-clock"
-        title="Upgrade pending verification"
+        :title="isPaymongoPending ? 'Checkout not finished' : 'Upgrade pending verification'"
         :description="pendingUpgradeMessage"
       />
 
@@ -413,7 +432,7 @@ onMounted(() => {
             </NuxtLink>.
           </p>
           <UButton
-            v-if="isPaymongoPending"
+            v-if="isPaymongoPending && usePaymongoCheckout"
             block
             color="primary"
             class="bg-toast-600 hover:bg-toast-700 text-white font-bold"
@@ -421,6 +440,17 @@ onMounted(() => {
             @click="continuePendingCheckout"
           >
             Continue to checkout
+          </UButton>
+          <UButton
+            v-if="isPaymongoPending"
+            block
+            color="neutral"
+            variant="outline"
+            :loading="isCancelling"
+            :disabled="isSubmitting"
+            @click="cancelPendingCheckout"
+          >
+            Cancel checkout
           </UButton>
           <UButton
             :to="{ path: dashboardPath, query: { eventId: eventId || undefined } }"
