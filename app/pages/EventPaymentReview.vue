@@ -4,6 +4,7 @@ import { formatEventPriceTier } from '~/types/event'
 import type { PaymentRecord, RefundStatus } from '~/types/payment'
 import {
   formatPaymentPurpose,
+  getDeniedPaymentNotice,
   getEventBalanceDue,
   isEventFullyPaid,
   isPaymentPendingReview,
@@ -82,11 +83,7 @@ const showPaymentSection = computed(() =>
   Boolean(eventRecord.value) && !isEventPaidInFull.value
 )
 
-const paymentDenialReason = computed(() =>
-  eventRecord.value?.latestPayment?.status === 'DENIED'
-    ? eventRecord.value.latestPayment.denialReason
-    : ''
-)
+const deniedPayment = computed(() => getDeniedPaymentNotice(eventRecord.value))
 
 function formatAmountReceived(payment: PaymentRecord): string {
   if (payment.status === 'APPROVED' && typeof payment.amountReceived === 'number') {
@@ -318,12 +315,12 @@ watch(eventId, () => {
 
             <div v-else class="space-y-4">
               <UAlert
-                v-if="paymentDenialReason"
+                v-if="deniedPayment"
                 color="error"
                 variant="soft"
                 icon="i-lucide-circle-alert"
-                title="Previous payment was denied"
-                :description="paymentDenialReason"
+                :title="deniedPayment.title"
+                :description="deniedPayment.description"
               />
 
               <p class="text-sm text-muted">

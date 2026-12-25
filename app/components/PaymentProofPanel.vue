@@ -79,6 +79,16 @@ function handleSubmit() {
     return
   }
 
+  // A dropped file skips the picker's filter, and the server only takes these two.
+  if (!['image/png', 'image/jpeg'].includes(file.type)) {
+    toast.add({
+      title: 'Unsupported image',
+      description: 'Please upload your receipt as a PNG or JPG image.',
+      color: 'warning',
+    })
+    return
+  }
+
   emit('submit')
 }
 
@@ -192,8 +202,8 @@ defineExpose({
 
     <!-- Upload Proof of Payment Section using native Nuxt UI UFileUpload -->
     <UFormField label="Upload Proof of Payment" required :ui="{ label: 'font-bold text-xs text-toast-900' }">
-      <UFileUpload v-model="proofFile" :multiple="false" accept="image/*" size="md" variant="area"
-        label="Click or drag receipt image here" description="Supports PNG, JPG, or WEBP (screenshots or photos)"
+      <UFileUpload v-model="proofFile" :multiple="false" accept="image/png,image/jpeg" size="md" variant="area"
+        label="Click or drag receipt image here" description="Supports PNG or JPG (screenshots or photos)"
         icon="i-lucide-image-up" :disabled="disabled"
         class="w-full bg-white/80 hover:bg-white/95 border-2 border-dashed border-toast-400/80 hover:border-toast-600 rounded-xl transition-all shadow-xs"
         :ui="{

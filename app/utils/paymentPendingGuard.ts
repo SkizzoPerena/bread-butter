@@ -40,25 +40,25 @@ export function isUserHomePath(path: string): boolean {
   return path === '/' || path === '/user/dashboard'
 }
 
+/** A submitted proof waits for an admin. An open PayMongo checkout waits for the customer. */
+function isAwaitingReview(payment?: { status?: string, provider?: string } | null): boolean {
+  return payment?.status === 'PENDING' && payment.provider !== 'PAYMONGO'
+}
+
 /**
- * Checks if an event has a proof of payment submitted but is not yet fully paid (approved).
+ * Checks if an event has a proof of payment that an admin still has to review. A denied or
+ * part-approved payment doesn't count: the customer has to be able to pay again.
  */
 export function isEventPendingVerification(event?: EventRecord | null): boolean {
   if (!event) return false
   if (isEventFullyPaid(event)) return false
 
-  const paymentStatus = event.latestPayment?.status || event.pendingPayment?.status
-  if (paymentStatus === 'PENDING') return true
-  if (Boolean(event.latestPayment?.transactionId) || Boolean(event.latestPayment?.proofOfPaymentURL)) {
-    return true
-  }
-
-  return false
+  return isAwaitingReview(event.latestPayment) || isAwaitingReview(event.pendingPayment)
 }
 
 /**
  * Returns true if the user's account contains exactly one event,
- * and that event is pending payment verification (has proof of purchase but not fully paid).
+ * and that event has a proof of payment waiting for review.
  */
 export function isSinglePendingEventAccount(events: EventRecord[]): events is [EventRecord] {
   return events.length === 1 && Boolean(events[0]) && isEventPendingVerification(events[0])
@@ -79,6 +79,7 @@ export function isSingleUnpaidEventAccount(events: EventRecord[]): events is [Ev
  *
  * Allowed exceptions (do NOT redirect):
  * - /user/payment-pending
+ * - /user/payment/success
  * - /user/profile
  * - /user/transactions
  * - /user/report-issue
@@ -106,6 +107,7 @@ export function shouldRedirectToPaymentPending(path: string): boolean {
   // Always allowed user pages
   if (
     path === '/user/payment-pending' ||
+    path === '/user/payment/success' ||
     path === '/user/profile' ||
     path === '/user/transactions' ||
     path === '/user/report-issue' ||
@@ -165,6 +167,7 @@ export function shouldRedirectToCreateEvent(path: string): boolean {
     path === '/user/create-event' ||
     path === '/user/payment' ||
     path === '/user/payment-pending' ||
+    path === '/user/payment/success' ||
     path === '/user/profile' ||
     path === '/user/transactions' ||
     path === '/user/report-issue' ||
@@ -209,6 +212,7 @@ export function shouldRedirectToUserPayment(path: string): boolean {
   if (
     path === '/user/payment' ||
     path === '/user/payment-pending' ||
+    path === '/user/payment/success' ||
     path === '/user/profile' ||
     path === '/user/transactions' ||
     path === '/user/report-issue' ||
@@ -266,7 +270,7 @@ export function buildUserPaymentQuery(event: EventRecord): Record<string, string
     eventId: event._id || '',
     eventName: event.eventName || '',
     eventType: event.eventType || 'WEDDING',
-    eventDate: event.eventDate || '',
+    eventDate: String(event.eventDate || '').slice(0, 10),
     venue: event.venue || '',
     package: getPackageSlugFromTier(resolveEventTierCode(event)),
   }

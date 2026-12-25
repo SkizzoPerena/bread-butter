@@ -167,11 +167,18 @@ export function usePayments() {
     return apiRequest<CheckoutSessionResponse>(`/user/payments/checkout/${checkoutId}`)
   }
 
+  /** Closes an open PayMongo checkout, so the customer can choose something else. */
+  async function cancelCheckout(paymentId: string): Promise<void> {
+    if (isUiOnlyMode.value) return
+    await apiRequest(`/user/payments/${paymentId}/cancel`, { method: 'POST' })
+  }
+
   return {
     getMyPayments,
     getEventPayments,
     submitEventPaymentProof,
     createEventFeeCheckoutSession,
     getCheckoutStatus,
+    cancelCheckout,
   }
 }
